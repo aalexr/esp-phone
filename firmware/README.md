@@ -10,6 +10,8 @@ local SIP access. There is no audio yet: calls are set up and torn down, and RTP
 | `components/sip/` | SIP user agent: TCP/UDP transport, REGISTER with digest auth, INVITE/ACK/CANCEL/BYE, re-INVITE, DTMF via INFO, MESSAGE (SMS), OPTIONS; SDP offer/answer |
 | `components/media/` | Call audio: RTP, AMR-WB / AMR (Espressif `esp_audio_codec`, RFC 4867 payloads) and G.711, jitter buffer, sound device (PC bridge in QEMU) |
 | `tools/audio_bridge.py` | PC microphone and speakers for calls in QEMU |
+| `main/settings.c` | SIP account and Wi-Fi settings: built-in values (sdkconfig), overridden by what was set on the phone (flash) |
+| `main/textedit.c` | Multi-tap text entry on the 12-key pad |
 | `main/inbox.c` | Text message inbox (50 messages, own flash partition, long SMS joined from their parts) |
 | `main/ui.c` | Phone UI state machine (idle, dial, calling, incoming, in call, message) |
 | `main/display.c`, `font5x7.c` | 128x64 SSD1306/SSD1315 over I2C; every screen is also printed on the serial console |
@@ -32,7 +34,17 @@ and fill in Wi-Fi and the gateway's SIP account. That file is git-ignored.
 ./phone.sh build wokwi      # then start the simulator from VS Code (wokwi.toml)
 ```
 
-Texts: Up or Down on the idle screen opens the inbox (newest first). Up/Down choose, Call
+Settings: Down on the idle screen opens the menu (SIP server, port, transport, user name, auth
+name, password, domain, on the board also Wi-Fi name and password, and Factory reset). Up/Down
+choose, Call edits, End goes back; leaving the menu saves the changes in flash and applies them
+at once (registers again, joins the new Wi-Fi). They win over `sdkconfig.local`; Factory reset
+returns to the built-in values. Typing is multi-tap as on old mobiles: 2 = a, 22 = b, 222 = c,
+2222 = 2; wait a second for the same letter twice. `*` switches abc / ABC / 123, `#` types
+symbols (first `.`), 1 = `. @ - _ 1`, 0 = space 0 +, End deletes, Call is OK. Passwords are
+never shown, apart from the character just typed. In QEMU the settings last until QEMU stops
+(its flash image is rebuilt on every start).
+
+Texts: Up on the idle screen opens the inbox (newest first). Up/Down choose, Call
 opens, # deletes, End goes back; in an open message Up/Down scroll and Call rings the sender.
 Parts of a long SMS are joined when the gateway passes on its `SMS_CONCAT` value as a header.
 

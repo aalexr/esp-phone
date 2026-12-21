@@ -41,31 +41,48 @@ static void on_wifi(void *arg, esp_event_base_t base, int32_t id, void *data)
     }
 }
 
-void net_start(net_cb_t cb)
+static void wifi_apply(const char *ssid, const char *password)
+{
+    wifi_config_t wc = {0};
+    strncpy((char *)wc.sta.ssid, ssid, sizeof wc.sta.ssid);
+    strncpy((char *)wc.sta.password, password, sizeof wc.sta.password);
+    wc.sta.threshold.authmode = password[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
+    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wc));
+    ESP_LOGI(TAG, "connecting to Wi-Fi \"%s\"", ssid);
+}
+
+void net_start(net_cb_t cb, const char *ssid, const char *password)
 {
     s_cb = cb;
     esp_netif_create_default_wifi_sta();
     wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&init));
+    // The phone keeps its settings itself (settings.c): no second copy in the Wi-Fi driver's flash.
+    esp_wifi_set_storage(WIFI_STORAGE_RAM);
     ESP_ERROR_CHECK(esp_event_handler_register(WIFI_EVENT, ESP_EVENT_ANY_ID, on_wifi, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_GOT_IP, on_ip, NULL));
     ESP_ERROR_CHECK(esp_event_handler_register(IP_EVENT, IP_EVENT_STA_LOST_IP, on_ip, NULL));
 
-    wifi_config_t wc = {0};
-    strncpy((char *)wc.sta.ssid, CONFIG_PHONE_WIFI_SSID, sizeof wc.sta.ssid);
-    strncpy((char *)wc.sta.password, CONFIG_PHONE_WIFI_PASSWORD, sizeof wc.sta.password);
-    wc.sta.threshold.authmode = CONFIG_PHONE_WIFI_PASSWORD[0] ? WIFI_AUTH_WPA2_PSK : WIFI_AUTH_OPEN;
     ESP_ERROR_CHECK(esp_wifi_set_mode(WIFI_MODE_STA));
-    ESP_ERROR_CHECK(esp_wifi_set_config(WIFI_IF_STA, &wc));
+    wifi_apply(ssid, password);
     ESP_ERROR_CHECK(esp_wifi_start());
     // Calls need low latency: no power save yet. Modem sleep comes with the battery work.
     esp_wifi_set_ps(WIFI_PS_NONE);
-    ESP_LOGI(TAG, "connecting to Wi-Fi \"%s\"", CONFIG_PHONE_WIFI_SSID);
+}
+
+void net_set_wifi(const char *ssid, const char *password)
+{
+    wifi_apply(ssid, password);
+    esp_wifi_disconnect();  // the disconnect event reconnects, now to the new network
 }
 
 #else  // OpenCores Ethernet, only present in QEMU
 
-void net_start(net_cb_t cb)
+void net_set_wifi(const char *ssid, const char *password)
+{
+}
+
+void net_start(net_cb_t cb, const char *ssid, const char *password)
 {
     s_cb = cb;
     esp_netif_config_t ncfg = ESP_NETIF_DEFAULT_ETH();

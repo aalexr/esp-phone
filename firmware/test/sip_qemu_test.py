@@ -413,4 +413,51 @@ respond(can, 200, "OK")
 respond(inv, 487, "Request Terminated", to_tag="c1")
 ack = recv_msg()
 step("487 is ACKed", bool(ack and ack.method == "ACK"))
+time.sleep(3)
+
+# ---------------------------------------------------------------- 6. settings menu
+keys("d")
+step("Down opens the settings", serial_wait(r"Settings 1/8 +\|\s*\|SIP server +\|\s*\|10\.0\.2\.2 "))
+keys("ddddd")
+step("the password is not shown", serial_wait(r"Settings 6/8 +\|\s*\|Password +\|\s*\|\*{8} "))
+keys("uu")
+step("User name shows the current one", serial_wait(r"Settings 4/8 +\|\s*\|User name +\|\s*\|phone "))
+keys("\r")
+step("Call opens the editor in 123 mode", serial_wait(r"User name +123\|\s*\|phone_ "))
+keys("2")            # 123 mode: the digit itself
+step("digit typed", serial_wait(r"\|phone2_ "))
+keys("*")            # -> abc
+keys("22")           # multi-tap: a, then b
+step("multi-tap: 2 twice types b", serial_wait(r"User name +abc\|\s*\|phone2b_ "))
+time.sleep(1.3)      # let the character settle
+keys("2")
+step("after a pause the same key starts a new character", serial_wait(r"\|phone2ba_ "))
+keys("#")
+step("# types a symbol", serial_wait(r"\|phone2ba\._ "))
+keys("xxx")          # delete ".", "a", "b"
+step("End deletes", serial_wait(r"\|phone2_ +\|(?![\s\S]*\|phone2ba\._ )"))
+keys("\r")
+step("Call keeps it", serial_wait(r"Settings 4/8 +\|\s*\|User name +\|\s*\|phone2 ") and serial_wait(r"settings saved"))
+keys("x")
+step("leaving the menu applies it", serial_wait(r"account changed: phone2@10\.0\.2\.2:5070"))
+srv.settimeout(20)
+try:
+    conn, _ = srv.accept()
+    rx = b""
+    ok = True
+except socket.timeout:
+    ok = False
+step("phone reconnects", ok)
+USER = "phone2"
+r1 = recv_msg(20)
+step("REGISTER as the new user", bool(r1 and r1.method == "REGISTER" and "<sip:phone2@10.0.2.2>" in r1.h("To")), r1 and r1.h("To"))
+nonce = "%032x" % random.getrandbits(128)
+respond(r1, 401, "Unauthorized", to_tag="reg2",
+        extra=f'WWW-Authenticate: Digest realm="{REALM}", nonce="{nonce}", qop="auth", algorithm=MD5\r\n')
+r2 = recv_msg()
+ok, det = check_digest(r2, "Authorization", nonce) if r2 else (False, "no REGISTER")
+step("digest uses the new user name", ok and 'username="phone2"' in r2.h("Authorization"), det)
+contact = re.search(r"<([^>]+)>", r2.h("Contact")).group(1)
+respond(r2, 200, "OK", to_tag="reg2", extra=f"Contact: <{contact}>;expires=600\r\n")
+step("registered again, shown on screen", serial_wait(r"registered as phone2@10\.0\.2\.2") and serial_wait(r"\|phone2 +\|\s*\|-+\|\s*\|Ready"))
 finish()

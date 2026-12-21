@@ -1,4 +1,6 @@
+#include <stddef.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
@@ -8,11 +10,14 @@
 #include "display.h"
 #include "inbox.h"
 #include "keypad.h"
+#include "net.h"
+#include "sdkconfig.h"
+#include "textedit.h"
 #include "ui.h"
 
 static const char *TAG = "ui";
 
-typedef enum { UI_IDLE, UI_DIAL, UI_OUT, UI_IN, UI_TALK, UI_ENDED, UI_INBOX, UI_MSG } ui_state_t;
+typedef enum { UI_IDLE, UI_DIAL, UI_OUT, UI_IN, UI_TALK, UI_ENDED, UI_INBOX, UI_MSG, UI_SET, UI_EDIT } ui_state_t;
 
 typedef struct {
     char kind;  // 'k' key, 'n' network, 's' sip
@@ -23,8 +28,39 @@ typedef struct {
 } ui_ev_t;
 
 static QueueHandle_t s_q;
-static sip_config_t s_cfg;
+static settings_t s_set;
 static bool s_configured, s_sip_started;
+
+// ---------------------------------------------------------------- settings menu
+
+typedef enum { IT_TEXT, IT_SECRET, IT_PORT, IT_TRANSPORT, IT_RESET } item_kind_t;
+
+typedef struct {
+    const char *name;
+    item_kind_t kind;
+    size_t off, size;   // the text field inside settings_t
+    const char *empty;  // what an empty value means
+    te_mode_t mode;     // how the keypad starts when editing it
+    bool wifi;          // a change means joining another Wi-Fi, not registering again
+} item_t;
+
+#define FIELD(m) .off = offsetof(settings_t, m), .size = sizeof(((settings_t *)0)->m)
+
+static const item_t ITEMS[] = {
+    {.name = "SIP server", .kind = IT_TEXT, FIELD(sip.server), .empty = "(not set)", .mode = TE_NUM},
+    {.name = "SIP port", .kind = IT_PORT},
+    {.name = "Transport", .kind = IT_TRANSPORT},
+    {.name = "User name", .kind = IT_TEXT, FIELD(sip.user), .empty = "(not set)", .mode = TE_NUM},
+    {.name = "Auth name", .kind = IT_TEXT, FIELD(sip.auth_user), .empty = "(same as user name)"},
+    {.name = "Password", .kind = IT_SECRET, FIELD(sip.password), .empty = "(not set)"},
+    {.name = "SIP domain", .kind = IT_TEXT, FIELD(sip.domain), .empty = "(same as server)"},
+#if CONFIG_PHONE_NET_WIFI
+    {.name = "Wi-Fi name", .kind = IT_TEXT, FIELD(wifi_ssid), .empty = "(not set)", .wifi = true},
+    {.name = "Wi-Fi password", .kind = IT_SECRET, FIELD(wifi_pass), .empty = "(open network)", .wifi = true},
+#endif
+    {.name = "Factory reset", .kind = IT_RESET},
+};
+#define N_ITEMS ((int)(sizeof ITEMS / sizeof ITEMS[0]))
 
 static struct {
     ui_state_t st;
@@ -43,6 +79,10 @@ static struct {
     int64_t ended_at;
     int msg_sel;     // inbox: selected message (0 = newest)
     int msg_scroll;  // message view: first line shown
+    int set_sel;     // settings: selected item
+    bool reset_ask;  // settings: Factory reset waits for a second Call
+    bool sip_dirty, wifi_dirty;  // changed, to apply when back on the idle screen
+    textedit_t te;
 } u;
 
 static int64_t now_ms(void)
@@ -124,7 +164,7 @@ static void render(void)
     } else if (!s_configured) {
         svc = "No SIP account";
     } else if (u.registered) {
-        svc = s_cfg.user;
+        svc = s_set.sip.user;
     } else if (u.reg_code && u.reg_code != 503) {
         snprintf(tmp, sizeof tmp, "Reg failed %d", u.reg_code);
         svc = tmp;
@@ -142,7 +182,7 @@ static void render(void)
             snprintf(s.lines[1], sizeof s.lines[1], "%d new message%s", inbox_unread(), inbox_unread() > 1 ? "s" : "");
         }
         set(s.left, sizeof s.left, u.last_number[0] ? "Redial" : "");
-        set(s.right, sizeof s.right, inbox_count() ? "Up:Msgs" : "");
+        set(s.right, sizeof s.right, inbox_count() ? "Up:Msgs" : "Dn:Set");
         break;
     case UI_DIAL:
         set(s.title, sizeof s.title, "Dial");
@@ -211,6 +251,57 @@ static void render(void)
         set(s.right, sizeof s.right, "Back");
         break;
     }
+    case UI_SET: {
+        const item_t *it = &ITEMS[u.set_sel];
+        const char *val = (const char *)&s_set + it->off;
+        snprintf(s.title, sizeof s.title, "Settings %d/%d", u.set_sel + 1, N_ITEMS);
+        set(s.big, sizeof s.big, it->name);
+        s.big_plain = true;
+        set(s.left, sizeof s.left, "Edit");
+        switch (it->kind) {
+        case IT_TEXT:
+            snprintf(s.lines[0], sizeof s.lines[0], "%.21s", val[0] ? val : it->empty);
+            break;
+        case IT_SECRET:
+            set(s.lines[0], sizeof s.lines[0], val[0] ? "********" : it->empty);
+            break;
+        case IT_PORT:
+            snprintf(s.lines[0], sizeof s.lines[0], "%u", s_set.sip.port);
+            break;
+        case IT_TRANSPORT:
+            set(s.lines[0], sizeof s.lines[0], s_set.sip.tcp ? "TCP" : "UDP");
+            set(s.left, sizeof s.left, "Change");
+            break;
+        case IT_RESET:
+            set(s.lines[0], sizeof s.lines[0], u.reset_ask ? "Call again to confirm" : "Back to built-in");
+            set(s.left, sizeof s.left, "Reset");
+            break;
+        }
+        set(s.right, sizeof s.right, "Back");
+        break;
+    }
+    case UI_EDIT: {
+        const item_t *it = &ITEMS[u.set_sel];
+        snprintf(s.title, sizeof s.title, "%-17.17s %3s", it->name, te_mode_name(&u.te));
+        // The text with a cursor; when it is too long, its end. A password shows only the
+        // character just typed.
+        char shown[TE_MAX + 2];
+        size_t len = strlen(u.te.buf);
+        snprintf(shown, sizeof shown, "%s_", u.te.buf);
+        if (it->kind == IT_SECRET) {
+            size_t hide = len - (len > 0 && te_just_typed(&u.te, now_ms()));
+            memset(shown, '*', hide);
+        }
+        size_t sl = strlen(shown);
+        set(s.big, sizeof s.big, sl > SCREEN_COLS ? shown + sl - SCREEN_COLS : shown);
+        s.big_plain = true;
+        if (!u.te.digits_only) {
+            set(s.lines[1], sizeof s.lines[1], "*:abc/123  #:symbols");
+        }
+        set(s.left, sizeof s.left, "OK");
+        set(s.right, sizeof s.right, "Del");
+        break;
+    }
     }
     display_show(&s);
 }
@@ -245,6 +336,107 @@ static const char *reason_text(int code, bool was_incoming)
     }
 }
 
+static void changed(const item_t *it)
+{
+    settings_save(&s_set);
+    if (it->wifi) {
+        u.wifi_dirty = true;
+    } else {
+        u.sip_dirty = true;
+    }
+}
+
+static void settings_key(char k)
+{
+    const item_t *it = &ITEMS[u.set_sel];
+    char *val = (char *)&s_set + it->off;
+    bool ask = u.reset_ask;
+    u.reset_ask = false;
+    if (k == KEY_UP) {
+        u.set_sel = (u.set_sel + N_ITEMS - 1) % N_ITEMS;
+    } else if (k == KEY_DOWN) {
+        u.set_sel = (u.set_sel + 1) % N_ITEMS;
+    } else if (k == KEY_END) {
+        u.st = UI_IDLE;  // changes are applied there (ui_task)
+    } else if (k == KEY_CALL) {
+        char port[8];
+        switch (it->kind) {
+        case IT_TEXT:
+            te_begin(&u.te, val, it->size - 1, it->mode, false);
+            u.st = UI_EDIT;
+            break;
+        case IT_SECRET:  // typed anew: the old one is never shown
+            te_begin(&u.te, "", it->size - 1, it->mode, false);
+            u.st = UI_EDIT;
+            break;
+        case IT_PORT:
+            snprintf(port, sizeof port, "%u", s_set.sip.port);
+            te_begin(&u.te, port, 5, TE_NUM, true);
+            u.st = UI_EDIT;
+            break;
+        case IT_TRANSPORT:
+            s_set.sip.tcp = !s_set.sip.tcp;
+            changed(it);
+            break;
+        case IT_RESET:
+            if (!ask) {
+                u.reset_ask = true;
+                break;
+            }
+            settings_reset();
+            settings_defaults(&s_set);
+            u.sip_dirty = u.wifi_dirty = true;
+            u.set_sel = 0;
+            break;
+        }
+    }
+}
+
+static void edit_key(char k)
+{
+    const item_t *it = &ITEMS[u.set_sel];
+    char *val = (char *)&s_set + it->off;
+    te_result_t r = te_key(&u.te, k, now_ms());
+    if (r == TE_EDITING) {
+        return;
+    }
+    u.st = UI_SET;
+    if (r == TE_CANCEL) {
+        return;
+    }
+    if (it->kind == IT_PORT) {
+        int port = atoi(u.te.buf);
+        if (port >= 1 && port <= 65535 && port != s_set.sip.port) {
+            s_set.sip.port = (uint16_t)port;
+            changed(it);
+        }
+    } else if (it->kind == IT_SECRET && !u.te.buf[0]) {
+        // nothing typed: keep the old one (an accidental Call must not wipe a password)
+    } else if (strcmp(val, u.te.buf)) {
+        snprintf(val, it->size, "%s", u.te.buf);
+        changed(it);
+    }
+}
+
+// Puts changed settings to work: register with the new account, join the new Wi-Fi.
+static void apply_settings(void)
+{
+    s_configured = s_set.sip.server[0] && s_set.sip.user[0];
+    if (u.wifi_dirty) {
+        net_set_wifi(s_set.wifi_ssid, s_set.wifi_pass);
+    }
+    if (u.sip_dirty) {
+        u.registered = false;
+        u.reg_code = 0;
+        if (s_sip_started) {
+            sip_ua_reconfigure(&s_set.sip);
+        } else if (u.net_up && s_configured) {
+            s_sip_started = sip_ua_start(&s_set.sip, ui_post_sip) == ESP_OK;
+        }
+    }
+    u.sip_dirty = u.wifi_dirty = false;
+}
+
 static void delete_selected(void)
 {
     inbox_delete(u.msg_sel);
@@ -267,9 +459,13 @@ static void on_key(char k)
             u.st = UI_DIAL;
         } else if (k == KEY_CALL) {
             dial(u.last_number);
-        } else if (k == KEY_UP || k == KEY_DOWN) {
+        } else if (k == KEY_UP) {
             u.st = UI_INBOX;
             u.msg_sel = 0;
+        } else if (k == KEY_DOWN) {
+            u.st = UI_SET;
+            u.set_sel = 0;
+            u.reset_ask = false;
         }
         break;
     case UI_DIAL: {
@@ -329,6 +525,12 @@ static void on_key(char k)
         } else if (k == KEY_END) {
             u.st = UI_IDLE;
         }
+        break;
+    case UI_SET:
+        settings_key(k);
+        break;
+    case UI_EDIT:
+        edit_key(k);
         break;
     case UI_MSG: {
         const inbox_msg_t *m = inbox_get(u.msg_sel);
@@ -409,8 +611,8 @@ static void on_net(bool up, const char *ip)
     u.net_up = up;
     set(u.ip, sizeof u.ip, up ? ip : "");
     if (up && s_configured && !s_sip_started) {
-        s_sip_started = true;
-        if (sip_ua_start(&s_cfg, ui_post_sip) != ESP_OK) {
+        s_sip_started = sip_ua_start(&s_set.sip, ui_post_sip) == ESP_OK;
+        if (!s_sip_started) {
             ESP_LOGE(TAG, "SIP start failed");
         }
     }
@@ -433,18 +635,21 @@ static void ui_task(void *arg)
         if (u.st == UI_ENDED && now_ms() - u.ended_at > 2500) {
             u.st = UI_IDLE;
         }
+        if (u.st == UI_IDLE && (u.sip_dirty || u.wifi_dirty)) {
+            apply_settings();
+        }
         render();
     }
 }
 
 // ---------------------------------------------------------------- API
 
-void ui_start(const sip_config_t *cfg)
+void ui_start(const settings_t *set)
 {
-    s_cfg = *cfg;
-    s_configured = cfg->server[0] && cfg->user[0];
+    s_set = *set;
+    s_configured = s_set.sip.server[0] && s_set.sip.user[0];
     if (!s_configured) {
-        ESP_LOGW(TAG, "no SIP account: set it in sdkconfig.local (see sdkconfig.local.example)");
+        ESP_LOGW(TAG, "no SIP account: set it in the settings menu (Down) or in sdkconfig.local");
     }
     inbox_init();
     s_q = xQueueCreate(8, sizeof(ui_ev_t));

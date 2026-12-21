@@ -8,6 +8,7 @@
 #include "display.h"
 #include "keypad.h"
 #include "net.h"
+#include "settings.h"
 #include "ui.h"
 
 void app_main(void)
@@ -21,21 +22,11 @@ void app_main(void)
     ESP_ERROR_CHECK(esp_netif_init());
     ESP_ERROR_CHECK(esp_event_loop_create_default());
 
-    sip_config_t sip = {
-        .port = CONFIG_PHONE_SIP_PORT,
-#ifdef CONFIG_PHONE_SIP_TRANSPORT_TCP
-        .tcp = true,
-#endif
-        .expires = CONFIG_PHONE_SIP_EXPIRES,
-    };
-    snprintf(sip.server, sizeof sip.server, "%s", CONFIG_PHONE_SIP_SERVER);
-    snprintf(sip.domain, sizeof sip.domain, "%s", CONFIG_PHONE_SIP_DOMAIN);
-    snprintf(sip.user, sizeof sip.user, "%s", CONFIG_PHONE_SIP_USER);
-    snprintf(sip.auth_user, sizeof sip.auth_user, "%s", CONFIG_PHONE_SIP_AUTH_USER);
-    snprintf(sip.password, sizeof sip.password, "%s", CONFIG_PHONE_SIP_PASSWORD);
+    static settings_t set;
+    settings_load(&set);
 
     display_init();
-    ui_start(&sip);
+    ui_start(&set);
     keypad_start(ui_post_key);
-    net_start(ui_post_net);
+    net_start(ui_post_net, set.wifi_ssid, set.wifi_pass);
 }

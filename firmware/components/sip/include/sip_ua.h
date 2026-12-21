@@ -2,7 +2,7 @@
 // Minimal SIP user agent for one line and one call at a time, talking to the VoWiFi gateway
 // (Asterisk PJSIP) over TCP or UDP: REGISTER with digest auth, outgoing and incoming calls,
 // CANCEL/BYE, DTMF via SIP INFO, and SIP MESSAGE (the gateway's SMS bridge).
-// Audio is not handled yet: the RTP socket only counts what arrives.
+// Call audio is run by the media component.
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -42,6 +42,10 @@ typedef struct {
 typedef void (*sip_event_cb_t)(const sip_event_t *ev);
 
 esp_err_t sip_ua_start(const sip_config_t *cfg, sip_event_cb_t cb);
+
+// Switches a running UA to another account or server: ends any call, drops the connection and
+// registers again with cfg. An empty server or user leaves the phone unregistered.
+void sip_ua_reconfigure(const sip_config_t *cfg);
 
 // Commands; all are queued to the SIP task.
 void sip_ua_call(const char *number);

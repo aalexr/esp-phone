@@ -82,8 +82,9 @@ typedef struct {
 } dialog_t;
 
 typedef struct {
-    char op;  // 'C' call, 'A' answer, 'H' hangup, 'D' dtmf
+    char op;  // 'C' call, 'A' answer, 'H' hangup, 'D' dtmf, 'R' reconfigure
     char arg[40];
+    sip_config_t *cfg;  // 'R': heap copy, freed by the SIP task
 } cmd_t;
 
 static sip_config_t s_cfg;
@@ -956,9 +957,15 @@ static void hangup(void)
     }
 }
 
+static void reconfigure(const sip_config_t *cfg);
+
 static void handle_cmd(const cmd_t *c)
 {
     switch (c->op) {
+    case 'R':
+        reconfigure(c->cfg);
+        free(c->cfg);
+        break;
     case 'C':
         start_call(c->arg);
         break;
@@ -1037,14 +1044,56 @@ static void timers(void)
     }
 }
 
-static void sip_task(void *arg)
+// A new registration identity: a fresh Call-ID and tag, and nothing learned about NAT yet.
+static void reg_identity(void)
 {
     snprintf(s_reg_callid, sizeof s_reg_callid, "reg-");
     rand_hex(s_reg_callid + 4, 20);
     rand_hex(s_reg_tag, 10);
+    s_reg_cseq = 0;
+    s_nc = 0;
+    s_pub_ip[0] = 0;
+    s_pub_port = 0;
+    s_old_contact[0] = 0;
+}
+
+static void set_cfg(const sip_config_t *cfg)
+{
+    s_cfg = *cfg;
+    if (!s_cfg.domain[0]) {
+        snprintf(s_cfg.domain, sizeof s_cfg.domain, "%s", s_cfg.server);
+    }
+    if (!s_cfg.auth_user[0]) {
+        snprintf(s_cfg.auth_user, sizeof s_cfg.auth_user, "%s", s_cfg.user);
+    }
+    if (s_cfg.expires <= 0) {
+        s_cfg.expires = 600;
+    }
+}
+
+static void reconfigure(const sip_config_t *cfg)
+{
+    ESP_LOGI(TAG, "account changed: %s@%s:%u", cfg->user, cfg->server, cfg->port);
+    if (s_dlg.st != CS_IDLE) {
+        dialog_end(0, true);
+    }
+    bool was_registered = s_registered;
+    transport_close();  // tells the UI when it was registered
+    if (!was_registered) {
+        emit(SIP_EV_REG, 0, NULL, NULL);  // clears an old "Reg failed" on the screen
+    }
+    s_rx_len = 0;
+    set_cfg(cfg);
+    reg_identity();
+    s_next_connect = now_ms();
+}
+
+static void sip_task(void *arg)
+{
+    reg_identity();
 
     for (;;) {
-        if (s_sock < 0 && now_ms() >= s_next_connect) {
+        if (s_sock < 0 && s_cfg.server[0] && s_cfg.user[0] && now_ms() >= s_next_connect) {
             if (!transport_open()) {
                 s_next_connect = now_ms() + RECONNECT_MS;
             }
@@ -1082,16 +1131,7 @@ esp_err_t sip_ua_start(const sip_config_t *cfg, sip_event_cb_t cb)
     if (!cfg->server[0] || !cfg->user[0]) {
         return ESP_ERR_INVALID_ARG;
     }
-    s_cfg = *cfg;
-    if (!s_cfg.domain[0]) {
-        snprintf(s_cfg.domain, sizeof s_cfg.domain, "%s", s_cfg.server);
-    }
-    if (!s_cfg.auth_user[0]) {
-        snprintf(s_cfg.auth_user, sizeof s_cfg.auth_user, "%s", s_cfg.user);
-    }
-    if (s_cfg.expires <= 0) {
-        s_cfg.expires = 600;
-    }
+    set_cfg(cfg);
     s_cb = cb;
     s_cmdq = xQueueCreate(8, sizeof(cmd_t));
     if (!s_cmdq) {
@@ -1111,6 +1151,21 @@ static void post(char op, const char *arg)
         snprintf(c.arg, sizeof c.arg, "%s", arg);
     }
     xQueueSend(s_cmdq, &c, 0);
+}
+
+void sip_ua_reconfigure(const sip_config_t *cfg)
+{
+    if (!s_cmdq) {
+        return;
+    }
+    cmd_t c = {.op = 'R', .cfg = malloc(sizeof *cfg)};
+    if (!c.cfg) {
+        return;
+    }
+    *c.cfg = *cfg;
+    if (xQueueSend(s_cmdq, &c, pdMS_TO_TICKS(200)) != pdTRUE) {
+        free(c.cfg);
+    }
 }
 
 void sip_ua_call(const char *number) { post('C', number); }
