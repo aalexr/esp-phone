@@ -15,7 +15,7 @@ local SIP access. There is no audio yet: calls are set up and torn down, and RTP
 | `main/inbox.c` | Text message inbox (50 messages, own flash partition, long SMS joined from their parts) |
 | `main/ui.c` | Phone UI state machine (idle, dial, calling, incoming, in call, message) |
 | `main/display.c`, `font5x7.c` | 128x64 SSD1306/SSD1315 over I2C; every screen is also printed on the serial console |
-| `main/keypad.c` | 16 buttons on GPIOs (pin map in the file), plus keys from the serial console |
+| `main/keypad.c` | 19 buttons on GPIOs (pin map in the file), plus keys from the serial console |
 | `main/net.c` | Wi-Fi station, or the emulated Ethernet in QEMU |
 | `test/sip_qemu_test.py` | Runs the firmware in QEMU against a scripted fake SIP server |
 
@@ -48,8 +48,13 @@ Texts: Up on the idle screen opens the inbox (newest first). Up/Down choose, Cal
 opens, # deletes, End goes back; in an open message Up/Down scroll and Call rings the sender.
 Parts of a long SMS are joined when the gateway passes on its `SMS_CONCAT` value as a header.
 
-On the serial console, keys work too: digits `*` `#`, Enter or `c` = Call, `x` = End,
-`u`/`d` = Up/Down.
+Navigation keys: OK and Right open what is selected, Left goes back; on the idle screen OK
+opens the settings; while dialling OK calls and Left deletes a digit. In text entry Left and
+Right move the cursor, and Right straight after a letter ends it, so the same key can follow
+without waiting. OK never answers or ends a call: that stays with Call and End.
+
+On the serial console, keys work too: digits `*` `#`, Enter or `c` = Call, `x` = End, the
+arrow keys or `u`/`d`/`l`/`r` = Up/Down/Left/Right, `o` or Space = OK.
 
 ## Codecs
 

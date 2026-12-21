@@ -18,6 +18,7 @@ void te_begin(textedit_t *t, const char *initial, size_t max, te_mode_t mode, bo
     t->mode = digits_only ? TE_NUM : mode;
     t->digits_only = digits_only;
     snprintf(t->buf, t->max + 1, "%s", initial ? initial : "");
+    t->cur = strlen(t->buf);
 }
 
 bool te_just_typed(const textedit_t *t, int64_t now)
@@ -30,24 +31,30 @@ const char *te_mode_name(const textedit_t *t)
     return t->mode == TE_ABC ? "abc" : t->mode == TE_UPPER ? "ABC" : "123";
 }
 
-// Types one character of a key's set: the next one in place of the last if the same key is
-// tapped again in time, else a new character.
-static void tap(textedit_t *t, char key, const char *set, int64_t now)
+static void insert(textedit_t *t, char c)
 {
     size_t len = strlen(t->buf);
+    memmove(t->buf + t->cur + 1, t->buf + t->cur, len - t->cur + 1);
+    t->buf[t->cur++] = c;
+}
+
+// Types one character of a key's set: the next one in place of the one just typed if the same
+// key is tapped again in time, else a new character.
+static void tap(textedit_t *t, char key, const char *set, int64_t now)
+{
     size_t n = strlen(set);
-    if (key == t->last_key && now - t->last_ms < TAP_MS && len > 0) {
-        t->tap = (t->tap + 1) % (int)n;
-        len--;
-    } else {
-        if (len >= t->max) {
-            return;
-        }
-        t->tap = 0;
+    bool again = key == t->last_key && now - t->last_ms < TAP_MS && t->cur > 0;
+    if (!again && strlen(t->buf) >= t->max) {
+        return;
     }
+    t->tap = again ? (t->tap + 1) % (int)n : 0;
     char c = set[t->tap];
-    t->buf[len] = t->mode == TE_UPPER ? (char)toupper((unsigned char)c) : c;
-    t->buf[len + 1] = 0;
+    c = t->mode == TE_UPPER ? (char)toupper((unsigned char)c) : c;
+    if (again) {
+        t->buf[t->cur - 1] = c;
+    } else {
+        insert(t, c);
+    }
     t->last_key = key;
     t->last_ms = now;
 }
@@ -55,21 +62,34 @@ static void tap(textedit_t *t, char key, const char *set, int64_t now)
 te_result_t te_key(textedit_t *t, char key, int64_t now)
 {
     size_t len = strlen(t->buf);
-    if (key == KEY_CALL) {
+    if (key == KEY_CALL || key == KEY_OK) {
         return TE_DONE;
     }
     if (key == KEY_END) {
         if (len == 0) {
             return TE_CANCEL;
         }
-        t->buf[len - 1] = 0;
+        if (t->cur > 0) {
+            memmove(t->buf + t->cur - 1, t->buf + t->cur, len - t->cur + 1);
+            t->cur--;
+        }
+        t->last_key = 0;
+        t->last_ms = 0;
+    } else if (key == KEY_LEFT || key == KEY_RIGHT) {
+        // Moving ends the character being tapped; Right during a tap does only that, so the
+        // same key can follow at once.
+        bool tapping = t->last_key && now - t->last_ms < TAP_MS;
+        if (key == KEY_LEFT && t->cur > 0) {
+            t->cur--;
+        } else if (key == KEY_RIGHT && t->cur < len && !tapping) {
+            t->cur++;
+        }
         t->last_key = 0;
         t->last_ms = 0;
     } else if (key >= '0' && key <= '9') {
         if (t->mode == TE_NUM) {
             if (len < t->max) {
-                t->buf[len] = key;
-                t->buf[len + 1] = 0;
+                insert(t, key);
                 t->last_ms = now;
             }
             t->last_key = 0;

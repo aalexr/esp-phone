@@ -202,7 +202,7 @@ static void render(void)
         break;
     case UI_TALK: {
         int secs = (int)((now_ms() - u.talk_start) / 1000);
-        snprintf(s.title, sizeof s.title, "In call  %02d:%02d", secs / 60, secs % 60);
+        snprintf(s.title, sizeof s.title, "%02d:%02d", secs / 60, secs % 60);
         set(s.big, sizeof s.big, u.peer);
         snprintf(s.lines[0], sizeof s.lines[0], "Codec %s", u.codec);
         set(s.lines[1], sizeof s.lines[1], u.dtmf);
@@ -282,17 +282,23 @@ static void render(void)
     case UI_EDIT: {
         const item_t *it = &ITEMS[u.set_sel];
         snprintf(s.title, sizeof s.title, "%-17.17s %3s", it->name, te_mode_name(&u.te));
-        // The text with a cursor; when it is too long, its end. A password shows only the
-        // character just typed.
+        // The text with the cursor in it ("_" at the end, "|" inside). A password shows only
+        // the character just typed. When the text is too long, the part around the cursor.
         char shown[TE_MAX + 2];
-        size_t len = strlen(u.te.buf);
-        snprintf(shown, sizeof shown, "%s_", u.te.buf);
+        size_t len = strlen(u.te.buf), cur = u.te.cur;
+        memcpy(shown, u.te.buf, cur);
+        shown[cur] = cur == len ? '_' : '|';
+        memcpy(shown + cur + 1, u.te.buf + cur, len - cur + 1);
         if (it->kind == IT_SECRET) {
-            size_t hide = len - (len > 0 && te_just_typed(&u.te, now_ms()));
-            memset(shown, '*', hide);
+            for (size_t i = 0; i <= len; i++) {
+                bool fresh = i + 1 == cur && te_just_typed(&u.te, now_ms());
+                if (i != cur && !fresh) {
+                    shown[i] = '*';
+                }
+            }
         }
-        size_t sl = strlen(shown);
-        set(s.big, sizeof s.big, sl > SCREEN_COLS ? shown + sl - SCREEN_COLS : shown);
+        size_t from = cur + 1 > SCREEN_COLS ? cur + 1 - SCREEN_COLS : 0;
+        snprintf(s.big, sizeof s.big, "%.21s", shown + from);
         s.big_plain = true;
         if (!u.te.digits_only) {
             set(s.lines[1], sizeof s.lines[1], "*:abc/123  #:symbols");
@@ -446,6 +452,16 @@ static void delete_selected(void)
 
 static void on_key(char k)
 {
+    // Navigation keys double the Call / End keys where the meaning is the same: in lists OK and
+    // Right open and Left goes back; while dialling OK calls and Left deletes a digit. (Text
+    // entry handles them itself, and OK never answers or ends a call.)
+    if (u.st == UI_INBOX || u.st == UI_SET) {
+        k = (k == KEY_OK || k == KEY_RIGHT) ? KEY_CALL : k == KEY_LEFT ? KEY_END : k;
+    } else if (u.st == UI_MSG) {
+        k = k == KEY_LEFT ? KEY_END : k;
+    } else if (u.st == UI_DIAL) {
+        k = k == KEY_OK ? KEY_CALL : k == KEY_LEFT ? KEY_END : k;
+    }
     bool digit = (k >= '0' && k <= '9') || k == '*' || k == '#';
     switch (u.st) {
     case UI_ENDED:
@@ -461,7 +477,7 @@ static void on_key(char k)
         } else if (k == KEY_UP) {
             u.st = UI_INBOX;
             u.msg_sel = 0;
-        } else if (k == KEY_DOWN) {
+        } else if (k == KEY_DOWN || k == KEY_OK) {
             u.st = UI_SET;
             u.set_sel = 0;
             u.reset_ask = false;

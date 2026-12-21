@@ -416,14 +416,16 @@ step("487 is ACKed", bool(ack and ack.method == "ACK"))
 time.sleep(3)
 
 # ---------------------------------------------------------------- 6. settings menu
-keys("d")
-step("Down opens the settings", serial_wait(r"Settings 1/8 +\|\s*\|SIP server +\|\s*\|10\.0\.2\.2 "))
+keys("o")
+step("OK opens the settings", serial_wait(r"Settings 1/8 +\|\s*\|SIP server +\|\s*\|10\.0\.2\.2 "))
 keys("ddddd")
 step("the password is not shown", serial_wait(r"Settings 6/8 +\|\s*\|Password +\|\s*\|\*{8} "))
-keys("uu")
+keys("l")
+step("Left leaves the menu", serial_wait(r"\|Ready +\|[^+]*\+-+\+\s*$"))
+keys("dddd")
 step("User name shows the current one", serial_wait(r"Settings 4/8 +\|\s*\|User name +\|\s*\|phone "))
-keys("\r")
-step("Call opens the editor in 123 mode", serial_wait(r"User name +123\|\s*\|phone_ "))
+keys("r")
+step("Right opens the editor in 123 mode", serial_wait(r"User name +123\|\s*\|phone_ "))
 keys("2")            # 123 mode: the digit itself
 step("digit typed", serial_wait(r"\|phone2_ "))
 keys("*")            # -> abc
@@ -436,7 +438,13 @@ keys("#")
 step("# types a symbol", serial_wait(r"\|phone2ba\._ "))
 keys("xxx")          # delete ".", "a", "b"
 step("End deletes", serial_wait(r"\|phone2_ +\|(?![\s\S]*\|phone2ba\._ )"))
-keys("\r")
+keys("ll")           # cursor two to the left
+step("Left moves the cursor", serial_wait(r"\|phon\|e2 "))
+keys("33r3")         # abc mode: e (twice 3), Right ends it, d
+step("typing at the cursor; Right allows the same key again", serial_wait(r"\|phoned\|e2 "))
+keys("xx\x1b[C\x1b[C")   # delete both again, arrow keys to the end
+step("arrow keys work on the console", serial_wait(r"\|phone2_ +\|[^_]*$"))
+keys("o")
 step("Call keeps it", serial_wait(r"Settings 4/8 +\|\s*\|User name +\|\s*\|phone2 ") and serial_wait(r"settings saved"))
 keys("x")
 step("leaving the menu applies it", serial_wait(r"account changed: phone2@10\.0\.2\.2:5070"))

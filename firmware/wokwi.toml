@@ -1,6 +1,7 @@
 # Wokwi simulator (VS Code extension "Wokwi Simulator", free licence key needed).
 # Build first with: ./phone.sh build wokwi
-# Keys: digits * # on the keyboard, Enter = Call, Esc = End, arrows = Up/Down
+# Keys: digits * # on the keyboard, Enter = Call, Esc = End, arrows = Up/Down/Left/Right,
+# Space = OK
 # (click the diagram first so it has keyboard focus). Wi-Fi is Wokwi's own "Wokwi-GUEST".
 [wokwi]
 version = 1

@@ -21,6 +21,7 @@ static const struct {
     {'5', GPIO_NUM_15}, {'6', GPIO_NUM_16}, {'7', GPIO_NUM_17}, {'8', GPIO_NUM_18},
     {'9', GPIO_NUM_10}, {'*', GPIO_NUM_11}, {'0', GPIO_NUM_12}, {'#', GPIO_NUM_13},
     {KEY_CALL, GPIO_NUM_14}, {KEY_END, GPIO_NUM_21}, {KEY_UP, GPIO_NUM_1}, {KEY_DOWN, GPIO_NUM_2},
+    {KEY_LEFT, GPIO_NUM_38}, {KEY_RIGHT, GPIO_NUM_39}, {KEY_OK, GPIO_NUM_40},
 };
 #define N_KEYS (sizeof s_map / sizeof s_map[0])
 
@@ -73,13 +74,25 @@ static void console_task(void *arg)
         ESP_LOGW(TAG, "no console UART, serial keys disabled");
         vTaskDelete(NULL);
     }
+    int esc = 0;  // progress through an escape sequence
     for (;;) {
         uint8_t ch;
         if (uart_read_bytes(port, &ch, 1, portMAX_DELAY) != 1) {
             continue;
         }
         char key = 0;
-        if ((ch >= '0' && ch <= '9') || ch == '*' || ch == '#') {
+        // Arrow keys arrive as ESC [ A/B/C/D.
+        if (esc == 1) {
+            esc = ch == '[' ? 2 : 0;
+            continue;
+        }
+        if (esc == 2) {
+            esc = 0;
+            key = ch == 'A' ? KEY_UP : ch == 'B' ? KEY_DOWN : ch == 'C' ? KEY_RIGHT : ch == 'D' ? KEY_LEFT : 0;
+        } else if (ch == 0x1B) {
+            esc = 1;
+            continue;
+        } else if ((ch >= '0' && ch <= '9') || ch == '*' || ch == '#') {
             key = (char)ch;
         } else if (ch == '\r' || ch == '\n' || ch == 'c' || ch == 'C') {
             key = KEY_CALL;
@@ -89,6 +102,12 @@ static void console_task(void *arg)
             key = KEY_UP;
         } else if (ch == 'd' || ch == 'D') {
             key = KEY_DOWN;
+        } else if (ch == 'l' || ch == 'L') {
+            key = KEY_LEFT;
+        } else if (ch == 'r' || ch == 'R') {
+            key = KEY_RIGHT;
+        } else if (ch == 'o' || ch == 'O' || ch == ' ') {
+            key = KEY_OK;
         }
         if (key) {
             s_cb(key);

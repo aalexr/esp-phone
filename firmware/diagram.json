@@ -23,7 +23,7 @@
       "type": "wokwi-pushbutton",
       "id": "btn0",
       "top": 90,
-      "left": 250,
+      "left": 240,
       "attrs": {
         "color": "green",
         "label": "CALL",
@@ -35,7 +35,7 @@
       "type": "wokwi-pushbutton",
       "id": "btn1",
       "top": 90,
-      "left": 340,
+      "left": 380,
       "attrs": {
         "color": "red",
         "label": "END",
@@ -46,8 +46,8 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn2",
-      "top": 145,
-      "left": 250,
+      "top": 90,
+      "left": 310,
       "attrs": {
         "color": "blue",
         "label": "UP",
@@ -58,8 +58,8 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn3",
-      "top": 145,
-      "left": 340,
+      "top": 200,
+      "left": 310,
       "attrs": {
         "color": "blue",
         "label": "DOWN",
@@ -70,7 +70,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn4",
-      "top": 210,
+      "top": 265,
       "left": 240,
       "attrs": {
         "color": "black",
@@ -82,7 +82,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn5",
-      "top": 210,
+      "top": 265,
       "left": 310,
       "attrs": {
         "color": "black",
@@ -94,7 +94,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn6",
-      "top": 210,
+      "top": 265,
       "left": 380,
       "attrs": {
         "color": "black",
@@ -106,7 +106,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn7",
-      "top": 265,
+      "top": 320,
       "left": 240,
       "attrs": {
         "color": "black",
@@ -118,7 +118,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn8",
-      "top": 265,
+      "top": 320,
       "left": 310,
       "attrs": {
         "color": "black",
@@ -130,7 +130,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn9",
-      "top": 265,
+      "top": 320,
       "left": 380,
       "attrs": {
         "color": "black",
@@ -142,7 +142,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn10",
-      "top": 320,
+      "top": 375,
       "left": 240,
       "attrs": {
         "color": "black",
@@ -154,7 +154,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn11",
-      "top": 320,
+      "top": 375,
       "left": 310,
       "attrs": {
         "color": "black",
@@ -166,7 +166,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn12",
-      "top": 320,
+      "top": 375,
       "left": 380,
       "attrs": {
         "color": "black",
@@ -178,7 +178,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn13",
-      "top": 375,
+      "top": 430,
       "left": 240,
       "attrs": {
         "color": "black",
@@ -190,7 +190,7 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn14",
-      "top": 375,
+      "top": 430,
       "left": 310,
       "attrs": {
         "color": "black",
@@ -202,12 +202,48 @@
     {
       "type": "wokwi-pushbutton",
       "id": "btn15",
-      "top": 375,
+      "top": 430,
       "left": 380,
       "attrs": {
         "color": "black",
         "label": "#",
         "key": "#",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn16",
+      "top": 145,
+      "left": 240,
+      "attrs": {
+        "color": "blue",
+        "label": "LEFT",
+        "key": "ArrowLeft",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn17",
+      "top": 145,
+      "left": 380,
+      "attrs": {
+        "color": "blue",
+        "label": "RIGHT",
+        "key": "ArrowRight",
+        "bounce": "0"
+      }
+    },
+    {
+      "type": "wokwi-pushbutton",
+      "id": "btn18",
+      "top": 145,
+      "left": 310,
+      "attrs": {
+        "color": "yellow",
+        "label": "OK",
+        "key": " ",
         "bounce": "0"
       }
     }
@@ -437,6 +473,42 @@
     ],
     [
       "btn15:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btn16:1.l",
+      "esp:38",
+      "green",
+      []
+    ],
+    [
+      "btn16:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btn17:1.l",
+      "esp:39",
+      "green",
+      []
+    ],
+    [
+      "btn17:2.l",
+      "esp:GND.2",
+      "black",
+      []
+    ],
+    [
+      "btn18:1.l",
+      "esp:40",
+      "green",
+      []
+    ],
+    [
+      "btn18:2.l",
       "esp:GND.2",
       "black",
       []

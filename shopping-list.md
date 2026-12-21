@@ -9,16 +9,16 @@ Each link opens a BerryBase search for that article number.
 |---|---|---|---|---|
 | 1 | Espressif ESP32-S3-DevKitC-1, **choose 16 MB Flash / 8 MB RAM** | [ESP32-S3-N16R8](https://www.berrybase.de/search?search=ESP-DEVKIT-C1) | €22.90 | €22.90 |
 | 1 | Breadboard 408 contacts, made for ESP32 dev boards | [BB-408P](https://www.berrybase.de/search?search=BB-408P) | €5.50 | €5.50 |
-| 6 | Mini breadboard 170 contacts (for the button keypad) | [BB-170P](https://www.berrybase.de/search?search=BB-170P) | from €0.99 | €5.94 |
+| 7 | Mini breadboard 170 contacts (for the button keypad) | [BB-170P](https://www.berrybase.de/search?search=BB-170P) | from €0.99 | €6.93 |
 | 1 | Breadboard jumper wire kit, 65 wires | [JUMPER-WIRE-65](https://www.berrybase.de/search?search=JUMPER-WIRE-65) | €1.40 | €1.40 |
 | 1 | Dupont jumper set F-F / M-M / F-M | [DUPK-SET-10](https://www.berrybase.de/search?search=DUPK-SET-10) | €4.40 | €4.40 |
 
-## 2. Clicky keypad (12 digits + Call / End / Up / Down)
+## 2. Clicky keypad (12 digits + Call / End + Up / Down / Left / Right / OK)
 
 | Qty | Item | Art. no. | Each | Total |
 |---|---|---|---|---|
-| 20 | Tactile switch 12×12 mm (4 spares) | [KHT1212PV73](https://www.berrybase.de/search?search=KHT1212PV73) | €0.35 | €7.00 |
-| 16 | Round button cap Ø13 mm (e.g. 12 black, 2 green/yellow, 2 red) | [TKR1212](https://www.berrybase.de/search?search=TKR1212) | from €0.25 | ~€4.00 |
+| 24 | Tactile switch 12×12 mm (5 spares) | [KHT1212PV73](https://www.berrybase.de/search?search=KHT1212PV73) | €0.35 | €8.40 |
+| 19 | Round button cap Ø13 mm (e.g. 12 black, 1 green, 1 red, 5 of another colour for navigation) | [TKR1212](https://www.berrybase.de/search?search=TKR1212) | from €0.25 | ~€4.75 |
 
 ## 3. Display
 
@@ -34,7 +34,7 @@ Each link opens a BerryBase search for that article number.
 | 1 | Waveshare USB sound card (mic, speaker output, 8–48 kHz) | [WS-18833](https://www.berrybase.de/search?search=WS-18833) | €9.90 | €9.90 |
 | 1 | USB-C plug to USB-A socket OTG adapter | [13-30009](https://www.berrybase.de/search?search=13-30009) | €2.80 | €2.80 |
 
-**Total: about €74.50** plus shipping (free from €200).
+**Total: about €77.70** plus shipping (free from €200).
 
 ## Buy only if needed
 

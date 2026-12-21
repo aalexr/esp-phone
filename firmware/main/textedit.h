@@ -5,8 +5,10 @@
 //   *      switches between abc, ABC and 123
 //   #      symbols: . - _ @ : / + and more (also in 123, so IP addresses are easy)
 //   1      . @ - _ 1        0   space 0 +
-//   End    deletes the last character; with nothing left, it cancels
-//   Call   OK
+//   Left / Right   move the cursor; Right also ends the character being tapped, so the same
+//                  letter can follow at once
+//   End    deletes the character before the cursor; with no text left, it cancels
+//   OK or Call   done
 
 #include <stdbool.h>
 #include <stddef.h>
@@ -19,6 +21,7 @@ typedef enum { TE_ABC, TE_UPPER, TE_NUM } te_mode_t;
 typedef struct {
     char buf[TE_MAX + 1];
     size_t max;        // longest text allowed
+    size_t cur;        // cursor: characters are typed and deleted in front of it
     te_mode_t mode;
     bool digits_only;  // number field: only 0-9, no modes
     char last_key;     // key being tapped repeatedly, 0 = none
