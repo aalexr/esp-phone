@@ -97,7 +97,9 @@ static void render(const screen_t *s)
     text((W - text_width(s->title, 1)) / 2, 12, s->title, 1, false);
 
     size_t bl = strlen(s->big);
-    if (bl <= 10) {
+    if (s->big_plain) {
+        text(0, 32, s->big, 1, false);  // directly above lines[0]: three text lines in a row
+    } else if (bl <= 10) {
         text((W - text_width(s->big, 2)) / 2, 22, s->big, 2, false);
     } else {
         // Too long for double size: single size, showing the end (the digits just typed).

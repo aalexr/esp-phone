@@ -8,6 +8,7 @@ typedef struct {
     char status[SCREEN_COLS + 1];  // top bar: service state
     char title[SCREEN_COLS + 1];   // what is happening ("Calling", "Incoming call")
     char big[SCREEN_COLS + 1];     // number or name, double size when it fits
+    bool big_plain;                // draw "big" as one more normal text line (message text)
     char lines[2][SCREEN_COLS + 1];
     char left[8];                  // soft-key hints shown at the bottom
     char right[8];

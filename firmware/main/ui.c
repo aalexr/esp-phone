@@ -53,6 +53,7 @@ static int64_t now_ms(void)
 // ---------------------------------------------------------------- rendering
 
 #define MSG_LINES 64
+#define MSG_ROWS 3  // text lines shown at once in an open message
 
 // Word-wraps text into SCREEN_COLS-wide lines; stores up to max line start offsets.
 static int wrap(const char *text, int *starts, int max)
@@ -200,8 +201,11 @@ static void render(void)
         snprintf(s.title, sizeof s.title, "From %s", m->from);
         int starts[MSG_LINES];
         int n = wrap(m->text, starts, MSG_LINES);
-        for (int i = 0; i < 2 && u.msg_scroll + i < n; i++) {
-            line_at(m->text, starts[u.msg_scroll + i], s.lines[i]);
+        // Three text lines: the "big" slot drawn as a plain line, then lines[0] and lines[1].
+        char *rows[MSG_ROWS] = {s.big, s.lines[0], s.lines[1]};
+        s.big_plain = true;
+        for (int i = 0; i < MSG_ROWS && u.msg_scroll + i < n; i++) {
+            line_at(m->text, starts[u.msg_scroll + i], rows[i]);
         }
         set(s.left, sizeof s.left, "Call");
         set(s.right, sizeof s.right, "Back");
@@ -332,7 +336,7 @@ static void on_key(char k)
         int n = m ? wrap(m->text, starts, MSG_LINES) : 0;
         if (k == KEY_UP && u.msg_scroll > 0) {
             u.msg_scroll--;
-        } else if (k == KEY_DOWN && u.msg_scroll + 2 < n) {
+        } else if (k == KEY_DOWN && u.msg_scroll + MSG_ROWS < n) {
             u.msg_scroll++;
         } else if (k == KEY_CALL && m) {
             dial(m->from);
