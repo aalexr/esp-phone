@@ -34,7 +34,8 @@ typedef struct {
     int code;
     char peer[48];
     char codec[16];
-    char text[161];
+    char text[641];     // MESSAGE body (one SMS part)
+    char concat[24];    // MESSAGE: "ref:total:seq" when it is one part of a long SMS, else ""
 } sip_event_t;
 
 // Called from the SIP task: copy the event and return quickly.

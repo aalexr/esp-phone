@@ -6,12 +6,13 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "display.h"
+#include "inbox.h"
 #include "keypad.h"
 #include "ui.h"
 
 static const char *TAG = "ui";
 
-typedef enum { UI_IDLE, UI_DIAL, UI_OUT, UI_IN, UI_TALK, UI_ENDED, UI_MSG } ui_state_t;
+typedef enum { UI_IDLE, UI_DIAL, UI_OUT, UI_IN, UI_TALK, UI_ENDED, UI_INBOX, UI_MSG } ui_state_t;
 
 typedef struct {
     char kind;  // 'k' key, 'n' network, 's' sip
@@ -40,10 +41,8 @@ static struct {
     char dtmf[SCREEN_COLS + 1];
     char end_reason[SCREEN_COLS + 1];
     int64_t ended_at;
-    bool msg_unread;
-    char msg_from[48];
-    char msg_text[161];
-    int msg_scroll;
+    int msg_sel;     // inbox: selected message (0 = newest)
+    int msg_scroll;  // message view: first line shown
 } u;
 
 static int64_t now_ms(void)
@@ -52,6 +51,60 @@ static int64_t now_ms(void)
 }
 
 // ---------------------------------------------------------------- rendering
+
+#define MSG_LINES 64
+
+// Word-wraps text into SCREEN_COLS-wide lines; stores up to max line start offsets.
+static int wrap(const char *text, int *starts, int max)
+{
+    int n = 0;
+    int pos = 0, len = (int)strlen(text);
+    while (pos < len && n < max) {
+        while (pos < len && (text[pos] == ' ' || text[pos] == '\n')) {
+            pos++;  // no blank lines at the top of a screen line
+        }
+        if (pos >= len) {
+            break;
+        }
+        starts[n++] = pos;
+        int end = pos, brk = -1;
+        while (end < len && end - pos < SCREEN_COLS && text[end] != '\n') {
+            if (text[end] == ' ') {
+                brk = end;
+            }
+            end++;
+        }
+        if (end < len && end - pos == SCREEN_COLS && text[end] != ' ' && text[end] != '\n' && brk > pos) {
+            end = brk;  // break at the last space instead of inside a word
+        }
+        pos = end;
+    }
+    return n;
+}
+
+// The screen line starting at text[start]: up to SCREEN_COLS characters, ending at the same
+// place wrap() ends it.
+static void line_at(const char *text, int start, char *out)
+{
+    int starts[2];
+    int n = wrap(text + start, starts, 2);
+    int end = n > 1 ? starts[1] : (int)strlen(text + start);
+    if (end > SCREEN_COLS) {
+        end = SCREEN_COLS;
+    }
+    int k = 0;
+    for (int i = 0; i < end; i++) {
+        char c = text[start + i];
+        if (c == '\n') {
+            break;
+        }
+        out[k++] = (c >= 32 && c < 127) ? c : '?';  // the font is ASCII only
+    }
+    while (k > 0 && out[k - 1] == ' ') {
+        k--;
+    }
+    out[k] = 0;
+}
 
 static void set(char *dst, size_t n, const char *s)
 {
@@ -77,18 +130,18 @@ static void render(void)
     } else {
         svc = "Registering...";
     }
-    snprintf(s.status, sizeof s.status, "%-16.16s%5s", svc, u.msg_unread ? "[msg]" : "");
+    snprintf(s.status, sizeof s.status, "%-16.16s%5s", svc, inbox_unread() ? "[msg]" : "");
 
     switch (u.st) {
     case UI_IDLE:
         set(s.title, sizeof s.title, u.registered ? "Ready" : "");
         set(s.big, sizeof s.big, "ESP Phone");
         set(s.lines[0], sizeof s.lines[0], u.net_up ? u.ip : "");
-        if (u.msg_unread) {
-            snprintf(s.lines[1], sizeof s.lines[1], "Msg: %s", u.msg_from);
+        if (inbox_unread()) {
+            snprintf(s.lines[1], sizeof s.lines[1], "%d new message%s", inbox_unread(), inbox_unread() > 1 ? "s" : "");
         }
         set(s.left, sizeof s.left, u.last_number[0] ? "Redial" : "");
-        set(s.right, sizeof s.right, u.msg_text[0] ? "Up:Msg" : "");
+        set(s.right, sizeof s.right, inbox_count() ? "Up:Msgs" : "");
         break;
     case UI_DIAL:
         set(s.title, sizeof s.title, "Dial");
@@ -121,14 +174,34 @@ static void render(void)
         set(s.big, sizeof s.big, u.peer);
         set(s.lines[0], sizeof s.lines[0], u.end_reason);
         break;
+    case UI_INBOX: {
+        const inbox_msg_t *m = inbox_get(u.msg_sel);
+        if (!m) {
+            set(s.title, sizeof s.title, "Inbox");
+            set(s.lines[0], sizeof s.lines[0], "No messages");
+            set(s.right, sizeof s.right, "Back");
+            break;
+        }
+        snprintf(s.title, sizeof s.title, "Inbox %d/%d%s", u.msg_sel + 1, inbox_count(), m->unread ? "  new" : "");
+        set(s.big, sizeof s.big, m->from);
+        int starts[2];
+        if (wrap(m->text, starts, 1) > 0) {
+            line_at(m->text, starts[0], s.lines[0]);
+        }
+        set(s.left, sizeof s.left, "Open");
+        set(s.right, sizeof s.right, "Back");
+        break;
+    }
     case UI_MSG: {
-        snprintf(s.title, sizeof s.title, "From %s", u.msg_from);
-        size_t len = strlen(u.msg_text);
-        for (int i = 0; i < 2; i++) {
-            size_t off = (size_t)(u.msg_scroll + i) * SCREEN_COLS;
-            if (off < len) {
-                snprintf(s.lines[i], sizeof s.lines[i], "%.21s", u.msg_text + off);
-            }
+        const inbox_msg_t *m = inbox_get(u.msg_sel);
+        if (!m) {
+            break;
+        }
+        snprintf(s.title, sizeof s.title, "From %s", m->from);
+        int starts[MSG_LINES];
+        int n = wrap(m->text, starts, MSG_LINES);
+        for (int i = 0; i < 2 && u.msg_scroll + i < n; i++) {
+            line_at(m->text, starts[u.msg_scroll + i], s.lines[i]);
         }
         set(s.left, sizeof s.left, "Call");
         set(s.right, sizeof s.right, "Back");
@@ -168,6 +241,14 @@ static const char *reason_text(int code, bool was_incoming)
     }
 }
 
+static void delete_selected(void)
+{
+    inbox_delete(u.msg_sel);
+    if (u.msg_sel >= inbox_count() && u.msg_sel > 0) {
+        u.msg_sel--;
+    }
+}
+
 static void on_key(char k)
 {
     bool digit = (k >= '0' && k <= '9') || k == '*' || k == '#';
@@ -182,10 +263,9 @@ static void on_key(char k)
             u.st = UI_DIAL;
         } else if (k == KEY_CALL) {
             dial(u.last_number);
-        } else if (k == KEY_UP && u.msg_text[0]) {
-            u.st = UI_MSG;
-            u.msg_scroll = 0;
-            u.msg_unread = false;
+        } else if (k == KEY_UP || k == KEY_DOWN) {
+            u.st = UI_INBOX;
+            u.msg_sel = 0;
         }
         break;
     case UI_DIAL: {
@@ -231,17 +311,39 @@ static void on_key(char k)
             sip_ua_hangup();
         }
         break;
-    case UI_MSG:
-        if (k == KEY_UP && u.msg_scroll > 0) {
-            u.msg_scroll--;
-        } else if (k == KEY_DOWN && (size_t)(u.msg_scroll + 2) * SCREEN_COLS < strlen(u.msg_text)) {
-            u.msg_scroll++;
-        } else if (k == KEY_CALL) {
-            dial(u.msg_from);
+    case UI_INBOX:
+        if (k == KEY_UP && u.msg_sel > 0) {
+            u.msg_sel--;
+        } else if (k == KEY_DOWN && u.msg_sel + 1 < inbox_count()) {
+            u.msg_sel++;
+        } else if (k == KEY_CALL && inbox_get(u.msg_sel)) {
+            inbox_mark_read(u.msg_sel);
+            u.msg_scroll = 0;
+            u.st = UI_MSG;
+        } else if (k == '#' && inbox_get(u.msg_sel)) {
+            delete_selected();
         } else if (k == KEY_END) {
             u.st = UI_IDLE;
         }
         break;
+    case UI_MSG: {
+        const inbox_msg_t *m = inbox_get(u.msg_sel);
+        int starts[MSG_LINES];
+        int n = m ? wrap(m->text, starts, MSG_LINES) : 0;
+        if (k == KEY_UP && u.msg_scroll > 0) {
+            u.msg_scroll--;
+        } else if (k == KEY_DOWN && u.msg_scroll + 2 < n) {
+            u.msg_scroll++;
+        } else if (k == KEY_CALL && m) {
+            dial(m->from);
+        } else if (k == '#' && m) {
+            delete_selected();
+            u.st = UI_INBOX;
+        } else if (k == KEY_END) {
+            u.st = UI_INBOX;
+        }
+        break;
+    }
     }
 }
 
@@ -277,12 +379,24 @@ static void on_sip(const sip_event_t *e)
         u.st = UI_ENDED;
         break;
     }
-    case SIP_EV_MESSAGE:
-        set(u.msg_from, sizeof u.msg_from, e->peer);
-        set(u.msg_text, sizeof u.msg_text, e->text);
-        u.msg_unread = u.st != UI_MSG;
-        u.msg_scroll = 0;
+    case SIP_EV_MESSAGE: {
+        int before = inbox_count();
+        const inbox_msg_t *open = (u.st == UI_INBOX || u.st == UI_MSG) ? inbox_get(u.msg_sel) : NULL;
+        uint32_t open_seq = open ? open->seq : 0;
+        int idx = inbox_add(e->peer, e->text, e->concat);
+        if (open_seq) {  // keep the selection on the message the user is looking at
+            for (int i = 0; i < inbox_count(); i++) {
+                if (inbox_get(i)->seq == open_seq) {
+                    u.msg_sel = i;
+                }
+            }
+            if (u.st == UI_MSG && idx == u.msg_sel) {
+                inbox_mark_read(idx);  // more parts of the message being read
+            }
+        }
+        ESP_LOGI(TAG, "message stored (%d in inbox, was %d)", inbox_count(), before);
         break;
+    }
     }
 }
 
@@ -328,8 +442,9 @@ void ui_start(const sip_config_t *cfg)
     if (!s_configured) {
         ESP_LOGW(TAG, "no SIP account: set it in sdkconfig.local (see sdkconfig.local.example)");
     }
+    inbox_init();
     s_q = xQueueCreate(8, sizeof(ui_ev_t));
-    xTaskCreate(ui_task, "ui", 4096, NULL, 4, NULL);
+    xTaskCreate(ui_task, "ui", 6144, NULL, 4, NULL);
 }
 
 void ui_post_key(char key)

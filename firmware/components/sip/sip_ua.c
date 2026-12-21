@@ -819,7 +819,18 @@ static void handle_request(const sip_msg_t *m, const char *raw, size_t len)
         }
         send_response(m, 200, "OK", NULL, NULL, NULL, NULL);
         ESP_LOGI(TAG, "message from %s: %s", from, m->body);
-        emit(SIP_EV_MESSAGE, 0, from, m->body);
+        sip_event_t ev = {.type = SIP_EV_MESSAGE, .registered = s_registered};
+        snprintf(ev.peer, sizeof ev.peer, "%s", from);
+        snprintf(ev.text, sizeof ev.text, "%s", m->body);
+        // Part of a long SMS: the gateway's SMS_CONCAT ("ref:total:seq"), when it passes it on.
+        const char *cc = sip_msg_hdr(m, "SMS_CONCAT");
+        if (!cc) {
+            cc = sip_msg_hdr(m, "X-SMS-Concat");
+        }
+        snprintf(ev.concat, sizeof ev.concat, "%s", cc ? cc : "");
+        if (s_cb) {
+            s_cb(&ev);
+        }
     } else if (!strcmp(meth, "UPDATE") && same_call(m) && m->body_len > 0) {
         send_response(m, 200, "OK", NULL, NULL, "application/sdp", s_dlg.sdp);
     } else if (!strcmp(meth, "INFO") || !strcmp(meth, "NOTIFY") || !strcmp(meth, "UPDATE")) {

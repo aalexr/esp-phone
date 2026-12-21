@@ -10,6 +10,7 @@ local SIP access. There is no audio yet: calls are set up and torn down, and RTP
 | `components/sip/` | SIP user agent: TCP/UDP transport, REGISTER with digest auth, INVITE/ACK/CANCEL/BYE, re-INVITE, DTMF via INFO, MESSAGE (SMS), OPTIONS; SDP offer/answer |
 | `components/media/` | Call audio: RTP, AMR-WB / AMR (Espressif `esp_audio_codec`, RFC 4867 payloads) and G.711, jitter buffer, sound device (PC bridge in QEMU) |
 | `tools/audio_bridge.py` | PC microphone and speakers for calls in QEMU |
+| `main/inbox.c` | Text message inbox (50 messages, own flash partition, long SMS joined from their parts) |
 | `main/ui.c` | Phone UI state machine (idle, dial, calling, incoming, in call, message) |
 | `main/display.c`, `font5x7.c` | 128x64 SSD1306/SSD1315 over I2C; every screen is also printed on the serial console |
 | `main/keypad.c` | 16 buttons on GPIOs (pin map in the file), plus keys from the serial console |
@@ -30,6 +31,10 @@ and fill in Wi-Fi and the gateway's SIP account. That file is git-ignored.
 ./phone.sh test             # automated SIP test in QEMU
 ./phone.sh build wokwi      # then start the simulator from VS Code (wokwi.toml)
 ```
+
+Texts: Up or Down on the idle screen opens the inbox (newest first). Up/Down choose, Call
+opens, # deletes, End goes back; in an open message Up/Down scroll and Call rings the sender.
+Parts of a long SMS are joined when the gateway passes on its `SMS_CONCAT` value as a header.
 
 On the serial console, keys work too: digits `*` `#`, Enter or `c` = Call, `x` = End,
 `u`/`d` = Up/Down.
