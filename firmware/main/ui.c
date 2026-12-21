@@ -176,7 +176,6 @@ static void render(void)
     switch (u.st) {
     case UI_IDLE:
         set(s.title, sizeof s.title, u.registered ? "Ready" : "");
-        set(s.big, sizeof s.big, "ESP Phone");
         set(s.lines[0], sizeof s.lines[0], u.net_up ? u.ip : "");
         if (inbox_unread()) {
             snprintf(s.lines[1], sizeof s.lines[1], "%d new message%s", inbox_unread(), inbox_unread() > 1 ? "s" : "");
