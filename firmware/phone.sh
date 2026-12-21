@@ -28,7 +28,11 @@ profile_defaults() {
     case "$1" in
         board) ;;
         qemu) d="$d;sdkconfig.qemu.defaults" ;;
-        wokwi) d="$d;sdkconfig.wokwi.defaults" ;;
+        wokwi)
+            # The simulator only has its own access point: its Wi-Fi settings come last, so
+            # they win over the home Wi-Fi (or an empty one) in sdkconfig.local.
+            [ -f sdkconfig.local ] && d="$d;sdkconfig.local"
+            echo "$d;sdkconfig.wokwi.defaults"; return ;;
         qemutest) echo "sdkconfig.defaults;sdkconfig.qemu.defaults;test/sdkconfig.test"; return ;;
         *) echo "unknown profile: $1" >&2; exit 2 ;;
     esac
