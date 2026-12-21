@@ -12,7 +12,8 @@ static key_cb_t s_cb;
 #if CONFIG_PHONE_KEYPAD_GPIO
 // One button per GPIO, wired between the pin and GND (internal pull-up, pressed = low).
 // DevKitC-1 N16R8: avoids strapping pins (0, 3, 45, 46), USB (19, 20), flash/PSRAM (26-37),
-// the console UART (43, 44), the RGB LED (48) and the OLED I2C pins (8, 9).
+// the console UART (43, 44), the RGB LED (48 on board rev 1.0, 38 on rev 1.1) and the OLED
+// I2C pins (8, 9). 39-42 are the JTAG pins, free while debugging goes over the USB port.
 static const struct {
     char key;
     gpio_num_t pin;
@@ -21,7 +22,7 @@ static const struct {
     {'5', GPIO_NUM_15}, {'6', GPIO_NUM_16}, {'7', GPIO_NUM_17}, {'8', GPIO_NUM_18},
     {'9', GPIO_NUM_10}, {'*', GPIO_NUM_11}, {'0', GPIO_NUM_12}, {'#', GPIO_NUM_13},
     {KEY_CALL, GPIO_NUM_14}, {KEY_END, GPIO_NUM_21}, {KEY_UP, GPIO_NUM_1}, {KEY_DOWN, GPIO_NUM_2},
-    {KEY_LEFT, GPIO_NUM_38}, {KEY_RIGHT, GPIO_NUM_39}, {KEY_OK, GPIO_NUM_40},
+    {KEY_LEFT, GPIO_NUM_41}, {KEY_RIGHT, GPIO_NUM_39}, {KEY_OK, GPIO_NUM_40},
 };
 #define N_KEYS (sizeof s_map / sizeof s_map[0])
 
