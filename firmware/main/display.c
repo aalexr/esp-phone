@@ -97,8 +97,11 @@ static void render(const screen_t *s)
     text((W - text_width(s->title, 1)) / 2, 12, s->title, 1, false);
 
     size_t bl = strlen(s->big);
+    if (s->sel_row) {
+        fill(0, 32 + 8 * (s->sel_row - 1), W, 8, true);  // the selected row: white bar, dark text
+    }
     if (s->big_plain) {
-        text(0, 32, s->big, 1, false);  // directly above lines[0]: three text lines in a row
+        text(0, 32, s->big, 1, s->sel_row == 1);  // directly above lines[0]: three text lines in a row
     } else if (bl <= 10) {
         text((W - text_width(s->big, 2)) / 2, 22, s->big, 2, false);
     } else {
@@ -106,8 +109,8 @@ static void render(const screen_t *s)
         const char *tail = bl > SCREEN_COLS ? s->big + bl - SCREEN_COLS : s->big;
         text((W - text_width(tail, 1)) / 2, 26, tail, 1, false);
     }
-    text(0, 40, s->lines[0], 1, false);
-    text(0, 48, s->lines[1], 1, false);
+    text(0, 40, s->lines[0], 1, s->sel_row == 2);
+    text(0, 48, s->lines[1], 1, s->sel_row == 3);
     if (s->left[0]) {
         fill(0, 56, text_width(s->left, 1) + 2, 8, true);
         text(1, 56, s->left, 1, true);
@@ -125,9 +128,10 @@ static void print_console(const screen_t *s)
     printf("|%-21.21s|\n", s->status);
     printf("|---------------------|\n");
     printf("|%-21.21s|\n", s->title);
-    printf("|%-21.21s|\n", s->big);
-    printf("|%-21.21s|\n", s->lines[0]);
-    printf("|%-21.21s|\n", s->lines[1]);
+    // The highlighted row is marked with ">" in place of the left border.
+    printf("%c%-21.21s|\n", s->sel_row == 1 ? '>' : '|', s->big);
+    printf("%c%-21.21s|\n", s->sel_row == 2 ? '>' : '|', s->lines[0]);
+    printf("%c%-21.21s|\n", s->sel_row == 3 ? '>' : '|', s->lines[1]);
     printf("|%-10.10s %10.10s|\n", s->left, s->right);
     printf("+---------------------+\n");
     fflush(stdout);

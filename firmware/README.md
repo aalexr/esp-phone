@@ -34,7 +34,8 @@ and fill in Wi-Fi and the gateway's SIP account. That file is git-ignored.
 ./phone.sh build wokwi      # then start the simulator from VS Code (wokwi.toml)
 ```
 
-Settings: Down on the idle screen opens the menu (SIP server, port, transport, user name, auth
+Settings: Down on the idle screen opens the list, three items at a time with the selected one
+highlighted and each value next to its name (SIP server, port, transport, user name, auth
 name, password, domain, on the board also Wi-Fi name and password, and Factory reset). Up/Down
 choose, Call edits, End goes back; leaving the menu saves the changes in flash and applies them
 at once (registers again, joins the new Wi-Fi). They win over `sdkconfig.local`; Factory reset

@@ -417,20 +417,22 @@ time.sleep(3)
 
 # ---------------------------------------------------------------- 6. settings menu
 keys("o")
-step("OK opens the settings", serial_wait(r"Settings 1/8 +\|\s*\|SIP server +\|\s*\|10\.0\.2\.2 "))
+step("OK opens the settings list, first row selected",
+     serial_wait(r"Settings 1/8 +\|\s*>Server +10\.0\.2\.2\|\s*\|Port +5070\|\s*\|Transport +TCP\|"))
 keys("ddddd")
-step("the password is not shown", serial_wait(r"Settings 6/8 +\|\s*\|Password +\|\s*\|\*{8} "))
+step("the list scrolls; the password is not shown",
+     serial_wait(r"Settings 6/8 +\|\s*\|User +phone\|\s*\|Auth name +\(as user\)\|\s*>Password +\*{8}\|"))
 keys("l")
 step("Left leaves the menu", serial_wait(r"\|Ready +\|[^+]*\+-+\+\s*$"))
 keys("dddd")
-step("User name shows the current one", serial_wait(r"Settings 4/8 +\|\s*\|User name +\|\s*\|phone "))
+step("User name shows the current one", serial_wait(r"Settings 4/8 +\|\s*\|Port +5070\|\s*\|Transport +TCP\|\s*>User +phone\|"))
 keys("r")
-step("Right opens the editor in 123 mode", serial_wait(r"User name +123\|\s*\|phone_ "))
+step("Right opens the editor in 123 mode", serial_wait(r"\|User +123\|\s*\|phone_ "))
 keys("2")            # 123 mode: the digit itself
 step("digit typed", serial_wait(r"\|phone2_ "))
 keys("*")            # -> abc
 keys("22")           # multi-tap: a, then b
-step("multi-tap: 2 twice types b", serial_wait(r"User name +abc\|\s*\|phone2b_ "))
+step("multi-tap: 2 twice types b", serial_wait(r"\|User +abc\|\s*\|phone2b_ "))
 time.sleep(1.3)      # let the character settle
 keys("2")
 step("after a pause the same key starts a new character", serial_wait(r"\|phone2ba_ "))
@@ -445,7 +447,7 @@ step("typing at the cursor; Right allows the same key again", serial_wait(r"\|ph
 keys("xx\x1b[C\x1b[C")   # delete both again, arrow keys to the end
 step("arrow keys work on the console", serial_wait(r"\|phone2_ +\|[^_]*$"))
 keys("o")
-step("Call keeps it", serial_wait(r"Settings 4/8 +\|\s*\|User name +\|\s*\|phone2 ") and serial_wait(r"settings saved"))
+step("Call keeps it", serial_wait(r"Settings 4/8 +\|[^>]*>User +phone2\|") and serial_wait(r"settings saved"))
 keys("x")
 step("leaving the menu applies it", serial_wait(r"account changed: phone2@10\.0\.2\.2:5070"))
 srv.settimeout(20)

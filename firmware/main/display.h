@@ -9,6 +9,7 @@ typedef struct {
     char title[SCREEN_COLS + 1];   // what is happening ("Calling", "Incoming call")
     char big[SCREEN_COLS + 1];     // number or name, double size when it fits
     bool big_plain;                // draw "big" as one more normal text line (message text)
+    int sel_row;                   // list: 1-3 highlights big (needs big_plain) / lines[0] / lines[1]; 0 = none
     char lines[2][SCREEN_COLS + 1];
     char left[8];                  // soft-key hints shown at the bottom
     char right[8];

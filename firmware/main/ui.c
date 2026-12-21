@@ -46,17 +46,18 @@ typedef struct {
 
 #define FIELD(m) .off = offsetof(settings_t, m), .size = sizeof(((settings_t *)0)->m)
 
+// Names are short: in the list a row is the name, then the value in what is left of 21 columns.
 static const item_t ITEMS[] = {
-    {.name = "SIP server", .kind = IT_TEXT, FIELD(sip.server), .empty = "(not set)", .mode = TE_NUM},
-    {.name = "SIP port", .kind = IT_PORT},
+    {.name = "Server", .kind = IT_TEXT, FIELD(sip.server), .empty = "(not set)", .mode = TE_NUM},
+    {.name = "Port", .kind = IT_PORT},
     {.name = "Transport", .kind = IT_TRANSPORT},
-    {.name = "User name", .kind = IT_TEXT, FIELD(sip.user), .empty = "(not set)", .mode = TE_NUM},
-    {.name = "Auth name", .kind = IT_TEXT, FIELD(sip.auth_user), .empty = "(same as user name)"},
+    {.name = "User", .kind = IT_TEXT, FIELD(sip.user), .empty = "(not set)", .mode = TE_NUM},
+    {.name = "Auth name", .kind = IT_TEXT, FIELD(sip.auth_user), .empty = "(as user)"},
     {.name = "Password", .kind = IT_SECRET, FIELD(sip.password), .empty = "(not set)"},
-    {.name = "SIP domain", .kind = IT_TEXT, FIELD(sip.domain), .empty = "(same as server)"},
+    {.name = "Domain", .kind = IT_TEXT, FIELD(sip.domain), .empty = "(as server)"},
 #if CONFIG_PHONE_NET_WIFI
-    {.name = "Wi-Fi name", .kind = IT_TEXT, FIELD(wifi_ssid), .empty = "(not set)", .wifi = true},
-    {.name = "Wi-Fi password", .kind = IT_SECRET, FIELD(wifi_pass), .empty = "(open network)", .wifi = true},
+    {.name = "Wi-Fi", .kind = IT_TEXT, FIELD(wifi_ssid), .empty = "(not set)", .wifi = true},
+    {.name = "Wi-Fi pass", .kind = IT_SECRET, FIELD(wifi_pass), .empty = "(open)", .wifi = true},
 #endif
     {.name = "Factory reset", .kind = IT_RESET},
 };
@@ -80,6 +81,7 @@ static struct {
     int msg_sel;     // inbox: selected message (0 = newest)
     int msg_scroll;  // message view: first line shown
     int set_sel;     // settings: selected item
+    int set_top;     // settings: first item on screen
     bool reset_ask;  // settings: Factory reset waits for a second Call
     bool sip_dirty, wifi_dirty;  // changed, to apply when back on the idle screen
     textedit_t te;
@@ -150,6 +152,32 @@ static void line_at(const char *text, int start, char *out)
 static void set(char *dst, size_t n, const char *s)
 {
     snprintf(dst, n, "%s", s ? s : "");
+}
+
+#define SET_ROWS 3
+
+// What the settings list shows for an item. Passwords are never shown.
+static void item_value(int idx, char *out, size_t n)
+{
+    const item_t *it = &ITEMS[idx];
+    const char *val = (const char *)&s_set + it->off;
+    switch (it->kind) {
+    case IT_TEXT:
+        snprintf(out, n, "%s", val[0] ? val : it->empty);
+        break;
+    case IT_SECRET:
+        snprintf(out, n, "%s", val[0] ? "********" : it->empty);
+        break;
+    case IT_PORT:
+        snprintf(out, n, "%u", s_set.sip.port);
+        break;
+    case IT_TRANSPORT:
+        snprintf(out, n, "%s", s_set.sip.tcp ? "TCP" : "UDP");
+        break;
+    case IT_RESET:
+        snprintf(out, n, "%s", idx == u.set_sel && u.reset_ask ? "sure?" : "");
+        break;
+    }
 }
 
 static void render(void)
@@ -251,31 +279,25 @@ static void render(void)
         break;
     }
     case UI_SET: {
-        const item_t *it = &ITEMS[u.set_sel];
-        const char *val = (const char *)&s_set + it->off;
-        snprintf(s.title, sizeof s.title, "Settings %d/%d", u.set_sel + 1, N_ITEMS);
-        set(s.big, sizeof s.big, it->name);
-        s.big_plain = true;
-        set(s.left, sizeof s.left, "Edit");
-        switch (it->kind) {
-        case IT_TEXT:
-            snprintf(s.lines[0], sizeof s.lines[0], "%.21s", val[0] ? val : it->empty);
-            break;
-        case IT_SECRET:
-            set(s.lines[0], sizeof s.lines[0], val[0] ? "********" : it->empty);
-            break;
-        case IT_PORT:
-            snprintf(s.lines[0], sizeof s.lines[0], "%u", s_set.sip.port);
-            break;
-        case IT_TRANSPORT:
-            set(s.lines[0], sizeof s.lines[0], s_set.sip.tcp ? "TCP" : "UDP");
-            set(s.left, sizeof s.left, "Change");
-            break;
-        case IT_RESET:
-            set(s.lines[0], sizeof s.lines[0], u.reset_ask ? "Call again to confirm" : "Back to built-in");
-            set(s.left, sizeof s.left, "Reset");
-            break;
+        // A list, three items at a time, the selected one highlighted.
+        if (u.set_sel < u.set_top) {
+            u.set_top = u.set_sel;
+        } else if (u.set_sel >= u.set_top + SET_ROWS) {
+            u.set_top = u.set_sel - SET_ROWS + 1;
         }
+        snprintf(s.title, sizeof s.title, "Settings %d/%d", u.set_sel + 1, N_ITEMS);
+        char *rows[SET_ROWS] = {s.big, s.lines[0], s.lines[1]};
+        s.big_plain = true;
+        for (int i = 0; i < SET_ROWS && u.set_top + i < N_ITEMS; i++) {
+            int idx = u.set_top + i;
+            char val[24];
+            item_value(idx, val, sizeof val);
+            int room = SCREEN_COLS - (int)strlen(ITEMS[idx].name) - 1;  // the value, right-aligned
+            snprintf(rows[i], SCREEN_COLS + 1, "%s %*.*s", ITEMS[idx].name, room, room, val);
+        }
+        s.sel_row = u.set_sel - u.set_top + 1;
+        item_kind_t kind = ITEMS[u.set_sel].kind;
+        set(s.left, sizeof s.left, kind == IT_TRANSPORT ? "Change" : kind == IT_RESET ? "Reset" : "Edit");
         set(s.right, sizeof s.right, "Back");
         break;
     }
@@ -480,6 +502,7 @@ static void on_key(char k)
         } else if (k == KEY_DOWN || k == KEY_OK) {
             u.st = UI_SET;
             u.set_sel = 0;
+            u.set_top = 0;
             u.reset_ask = false;
         }
         break;
