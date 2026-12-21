@@ -1,0 +1,19 @@
+# Copy to sdkconfig.local and fill in. sdkconfig.local is git-ignored: it holds passwords.
+# phone.sh adds it to every build profile.
+
+# Wi-Fi (real board only; QEMU uses Ethernet, Wokwi its own access point)
+CONFIG_PHONE_WIFI_SSID="my-wifi"
+CONFIG_PHONE_WIFI_PASSWORD="secret"
+
+# The VoWiFi gateway's SIP access: the account from the dashboard's "SIP info".
+# Host = the gateway's LAN address (from QEMU, 10.0.2.2 is this computer).
+CONFIG_PHONE_SIP_SERVER="192.168.1.10"
+CONFIG_PHONE_SIP_PORT=5060
+CONFIG_PHONE_SIP_USER="phone"
+# Digest user name, if it differs from the user name (leave empty otherwise)
+CONFIG_PHONE_SIP_AUTH_USER=""
+CONFIG_PHONE_SIP_PASSWORD="secret"
+
+# Must match the gateway's SIP transport setting (Settings -> SIP). TCP is preferred.
+CONFIG_PHONE_SIP_TRANSPORT_TCP=y
+# CONFIG_PHONE_SIP_TRANSPORT_UDP=y

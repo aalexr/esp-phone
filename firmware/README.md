@@ -1,0 +1,59 @@
+# ESP phone firmware
+
+ESP-IDF v6.1 (C) firmware for the ESP32-S3 Wi-Fi handset. It registers to the VoWiFi gateway's
+local SIP access. There is no audio yet: calls are set up and torn down, and RTP is only counted.
+
+## Layout
+
+| Path | What |
+|---|---|
+| `components/sip/` | SIP user agent: TCP/UDP transport, REGISTER with digest auth, INVITE/ACK/CANCEL/BYE, re-INVITE, DTMF via INFO, MESSAGE (SMS), OPTIONS; SDP offer/answer |
+| `components/media/` | Call audio: RTP, AMR-WB / AMR (Espressif `esp_audio_codec`, RFC 4867 payloads) and G.711, jitter buffer, sound device (PC bridge in QEMU) |
+| `tools/audio_bridge.py` | PC microphone and speakers for calls in QEMU |
+| `main/ui.c` | Phone UI state machine (idle, dial, calling, incoming, in call, message) |
+| `main/display.c`, `font5x7.c` | 128x64 SSD1306/SSD1315 over I2C; every screen is also printed on the serial console |
+| `main/keypad.c` | 16 buttons on GPIOs (pin map in the file), plus keys from the serial console |
+| `main/net.c` | Wi-Fi station, or the emulated Ethernet in QEMU |
+| `test/sip_qemu_test.py` | Runs the firmware in QEMU against a scripted fake SIP server |
+
+## Setup
+
+ESP-IDF is installed at `~/esp/esp-idf`. Copy `sdkconfig.local.example` to `sdkconfig.local`
+and fill in Wi-Fi and the gateway's SIP account. That file is git-ignored.
+
+```bash
+./phone.sh build            # real board
+./phone.sh flash            # build, flash, serial monitor
+./phone.sh qemu             # run in QEMU, keys from the terminal
+./phone.sh bridge           # second terminal: PC mic/speakers for calls in QEMU
+./phone.sh stop             # stop QEMU when the terminal swallows Ctrl+]
+./phone.sh test             # automated SIP test in QEMU
+./phone.sh build wokwi      # then start the simulator from VS Code (wokwi.toml)
+```
+
+On the serial console, keys work too: digits `*` `#`, Enter or `c` = Call, `x` = End,
+`u`/`d` = Up/Down.
+
+## Codecs
+
+The phone offers AMR-WB, AMR, PCMU and PCMA, in that order, and answers with the first of those
+the gateway offers. AMR-WB and AMR pass through the gateway to the carrier untranscoded. EVS
+comes next, once it is benchmarked on the chip. AMR-WB is sent at 12.65 kbit/s (or the closest
+mode the far end's `mode-set` allows); both bandwidth-efficient and octet-aligned payloads work.
+telephone-event is not offered yet, so the gateway takes DTMF as SIP INFO.
+
+## Sound in QEMU
+
+QEMU has no sound hardware. In the QEMU profile the phone connects, during a call, to
+`tools/audio_bridge.py` on this computer (TCP 7000, raw 16 kHz mono) for microphone and speaker
+audio. The firmware does the real work: AMR-WB encode/decode and RTP with the gateway. QEMU
+forwards UDP 4000 (RTP) from this computer to the phone, and the phone puts the address the
+gateway sees (this computer's LAN IP) into its SDP. Without the bridge, calls run with silence.
+QEMU's speed is not the chip's, so the codec times it logs say nothing about the real board.
+
+## Notes
+
+- The QEMU profile turns off the secondary USB-JTAG console: at boot it waits for a PLL
+  calibration that QEMU does not emulate, and the app never starts.
+- From inside QEMU this computer is `10.0.2.2`. Use TCP for SIP: QEMU's user-mode network only
+  forwards UDP that `phone.sh qemu` sets up (port 4000, for RTP).

@@ -1,0 +1,5 @@
+# Wokwi profile: the simulator's open access point. OLED and buttons are simulated.
+CONFIG_PHONE_NET_WIFI=y
+CONFIG_PHONE_WIFI_SSID="Wokwi-GUEST"
+CONFIG_PHONE_WIFI_PASSWORD=""
+# CONFIG_SPIRAM is not set

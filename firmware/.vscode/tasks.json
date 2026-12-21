@@ -1,0 +1,16 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    { "label": "Build (board)", "type": "shell", "command": "./phone.sh build board",
+      "group": { "kind": "build", "isDefault": true }, "problemMatcher": "$gcc" },
+    { "label": "Build (QEMU)", "type": "shell", "command": "./phone.sh build qemu", "group": "build", "problemMatcher": "$gcc" },
+    { "label": "Build (Wokwi)", "type": "shell", "command": "./phone.sh build wokwi", "group": "build", "problemMatcher": "$gcc" },
+    { "label": "Run in QEMU", "type": "shell", "command": "./phone.sh qemu", "problemMatcher": [],
+      "presentation": { "focus": true, "panel": "dedicated" } },
+    { "label": "SIP test in QEMU", "type": "shell", "command": "./phone.sh test", "group": "test", "problemMatcher": "$gcc" },
+    { "label": "Flash board + monitor", "type": "shell", "command": "./phone.sh flash", "problemMatcher": [],
+      "presentation": { "focus": true, "panel": "dedicated" } },
+    { "label": "menuconfig (board)", "type": "shell", "command": "./phone.sh menuconfig board", "problemMatcher": [],
+      "presentation": { "focus": true, "panel": "dedicated" } }
+  ]
+}

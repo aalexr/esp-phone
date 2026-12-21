@@ -1,0 +1,12 @@
+# Wokwi simulator (VS Code extension "Wokwi Simulator", free licence key needed).
+# Build first with: ./phone.sh build wokwi
+# Keys: digits * # on the keyboard, Enter = Call, Esc = End, arrows = Up/Down
+# (click the diagram first so it has keyboard focus). Wi-Fi is Wokwi's own "Wokwi-GUEST".
+[wokwi]
+version = 1
+firmware = 'build-wokwi/flasher_args.json'
+elf = 'build-wokwi/esp_phone.elf'
+
+# The simulated phone reaches the internet through Wokwi's gateway, not your LAN, so it can
+# only register to a gateway it can reach from there. With the private gateway (paid plans)
+# your LAN becomes reachable; see https://docs.wokwi.com/guides/esp32-wifi

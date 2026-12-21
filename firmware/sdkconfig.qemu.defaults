@@ -1,0 +1,16 @@
+# QEMU profile: emulated OpenCores Ethernet instead of Wi-Fi, no OLED and no GPIO buttons
+# (QEMU has neither). Keys come from the serial console, the screen is printed there too.
+CONFIG_PHONE_NET_OPENETH=y
+CONFIG_ETH_USE_OPENETH=y
+# CONFIG_PHONE_DISPLAY_OLED is not set
+# CONFIG_PHONE_KEYPAD_GPIO is not set
+# CONFIG_SPIRAM is not set
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+# The secondary USB-JTAG console waits for a PLL calibration that QEMU does not emulate (hangs at boot).
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+# Call audio through tools/audio_bridge.py on this computer (QEMU has no sound hardware).
+CONFIG_PHONE_AUDIO_BRIDGE=y
+# Room for bursts of RTP: QEMU delivers packets unevenly, 4 RX buffers dropped half of them.
+CONFIG_ETH_OPENETH_DMA_RX_BUFFER_NUM=32
+CONFIG_ETH_OPENETH_DMA_TX_BUFFER_NUM=8
+CONFIG_LWIP_UDP_RECVMBOX_SIZE=32
