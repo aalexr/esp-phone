@@ -1,0 +1,7 @@
+# Test account for test/sip_qemu_test.py: the fake SIP server on this computer, seen from QEMU.
+CONFIG_PHONE_SIP_SERVER="10.0.2.2"
+CONFIG_PHONE_SIP_PORT=5070
+CONFIG_PHONE_SIP_USER="phone"
+CONFIG_PHONE_SIP_PASSWORD="secret"
+CONFIG_PHONE_SIP_TRANSPORT_TCP=y
+CONFIG_PHONE_AUDIO_BRIDGE_PORT=7001
