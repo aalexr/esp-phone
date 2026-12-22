@@ -25,7 +25,7 @@ void app_main(void)
     static settings_t set;
     settings_load(&set);
 
-    display_init();
+    display_init(set.theme);
     ui_start(&set);
     keypad_start(ui_post_key);
     net_start(ui_post_net, set.wifi_ssid, set.wifi_pass);

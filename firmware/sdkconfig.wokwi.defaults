@@ -1,6 +1,9 @@
-# Wokwi profile: the simulator's open access point. OLED and buttons are simulated.
+# Wokwi profile: the simulator's open access point. LCD and buttons are simulated.
 # Applied after sdkconfig.local (phone.sh), so the Wi-Fi below always wins in the simulator.
 CONFIG_PHONE_NET_WIFI=y
 CONFIG_PHONE_WIFI_SSID="Wokwi-GUEST"
 CONFIG_PHONE_WIFI_PASSWORD=""
 # CONFIG_SPIRAM is not set
+# Wokwi's ILI9341 is an ordinary one, set up as in Adafruit's library, not Waveshare's module.
+# CONFIG_PHONE_LCD_INIT_WAVESHARE is not set
+CONFIG_PHONE_LCD_MIRROR_X=y

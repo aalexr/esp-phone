@@ -1,8 +1,8 @@
-# QEMU profile: emulated OpenCores Ethernet instead of Wi-Fi, no OLED and no GPIO buttons
+# QEMU profile: emulated OpenCores Ethernet instead of Wi-Fi, no display and no GPIO buttons
 # (QEMU has neither). Keys come from the serial console, the screen is printed there too.
 CONFIG_PHONE_NET_OPENETH=y
 CONFIG_ETH_USE_OPENETH=y
-# CONFIG_PHONE_DISPLAY_OLED is not set
+CONFIG_PHONE_DISPLAY_NONE=y
 # CONFIG_PHONE_KEYPAD_GPIO is not set
 # CONFIG_SPIRAM is not set
 CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
