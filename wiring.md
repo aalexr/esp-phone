@@ -26,9 +26,36 @@ If the board is too wide to leave free holes on both sides, leave it out of the 
 and use the female-to-male Dupont wires: the female end goes straight onto the board's pin,
 the male end into the button breadboards.
 
-## 1. Display (4 wires)
+## 1. Display (8 wires)
 
-The Grove OLED comes with a Grove plug. Use the Grove-to-Dupont cable; its colours are standard:
+The Waveshare 2.4" LCD comes with a cable; the names are printed next to its connector. Go by
+the names, not by the wire colours.
+
+| Display pin | Goes to board pin |
+|---|---|
+| VCC | **3V3** (not 5V: the signals must be 3.3 V) |
+| GND | **GND** (any of them) |
+| DIN | **8** |
+| CLK | **9** |
+| CS | **47** |
+| DC | **42** |
+| RST | **RST** (the board's reset pin: the display restarts together with the board) |
+| BL | **3V3** (backlight, always on) |
+
+VCC and BL both need 3V3. The breadboard row of the board's 3V3 pin has room for both, or use the
+board's second 3V3 pin.
+
+If the cable's ends are female, plug a male-to-male jumper into each one and the other end into
+the breadboard row of the board pin. Keep the wires short: the display runs at 20 MHz. If it
+shows wrong pixels, lower *ESP Phone → LCD SPI clock* in menuconfig.
+
+If the picture is upside down, turn on both *Mirror the LCD* options in menuconfig. If it is
+mirror-inverted, turn on only *left to right*.
+
+### The small OLED instead
+
+The firmware still supports the 0.96" Grove OLED: choose *ESP Phone → Display → SSD1306* in
+menuconfig. Use the Grove-to-Dupont cable; its colours are standard:
 
 | Grove wire | Display pin | Goes to board pin |
 |---|---|---|
@@ -37,11 +64,8 @@ The Grove OLED comes with a Grove plug. Use the Grove-to-Dupont cable; its colou
 | white | SDA | **8** |
 | yellow | SCL | **9** |
 
-The Dupont ends of that cable are female. Plug a male-to-male jumper into each one and the other
-end into the breadboard row of the board pin.
-
-If the picture is upside down, change *ESP Phone → Rotate the OLED by 180 degrees* in menuconfig
-(on by default).
+If the picture is upside down, change *ESP Phone → Rotate the OLED by 180 degrees* (on by
+default).
 
 ## 2. Buttons (19 buttons, 2 wires each)
 
@@ -113,7 +137,7 @@ adapter and the sound card.
 
 ## Pins still free
 
-GPIO 38, 42, 47 and 48 (one of 38 and 48 carries the RGB LED, depending on the board revision),
-plus 3 and 45/46 with care (strapping pins). The built-in microphone, amplifier and DAC of a
-later stage need four pins for I2S; by then the buttons move to a matrix (7 wires for up to 12
-keys) to free pins.
+GPIO 38 and 48 (one of them carries the RGB LED, depending on the board revision), plus 3 and
+45/46 with care (strapping pins). With the OLED instead of the LCD, 42 and 47 are free too. The
+built-in microphone, amplifier and DAC of a later stage need four pins for I2S; by then the
+buttons move to a matrix (7 wires for up to 12 keys) to free pins.
