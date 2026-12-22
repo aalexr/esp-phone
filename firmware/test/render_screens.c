@@ -95,7 +95,7 @@ static void shot(const char *name)
     }
 #if CONFIG_PHONE_DISPLAY_LCD
     static uint8_t rgb565[LCD_W * LCD_H * 2];
-    render_rgb565(0, FB_H, s_theme, rgb565);
+    render_rgb565(0, 0, FB_W, FB_H, s_theme, rgb565);
     fprintf(f, "P6 %d %d 255\n", LCD_W, LCD_H);
     for (int i = 0; i < LCD_W * LCD_H; i++) {
         int c = rgb565[2 * i] << 8 | rgb565[2 * i + 1];

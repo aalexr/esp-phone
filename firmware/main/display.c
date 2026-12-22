@@ -23,9 +23,8 @@ static SemaphoreHandle_t s_lock;
 
 static const char *TAG = "display";
 
-// The LCD is sent in strips of 16 framebuffer rows, and only those that changed.
-#define STRIP_ROWS 16
-#define STRIP_FB (FB_W * STRIP_ROWS / 8)
+// The LCD is sent in strips of 8 framebuffer rows, and of those only the columns that changed.
+#define STRIP_ROWS 8
 #define STRIP_BYTES (LCD_W * STRIP_ROWS * LCD_SCALE * 2)
 
 static esp_lcd_panel_handle_t s_panel;
@@ -73,8 +72,9 @@ static void panel_update(void)
     if (!s_panel) {
         return;
     }
-    for (int i = 0; i < FB_H / STRIP_ROWS; i++) {
-        if (s_shown_valid && !memcmp(render_fb + i * STRIP_FB, s_shown + i * STRIP_FB, STRIP_FB)) {
+    for (int y = 0; y < FB_H; y += STRIP_ROWS) {
+        int x = 0, w = FB_W;
+        if (s_shown_valid && !render_changed(s_shown, y, &x, &w)) {
             continue;
         }
         if (xSemaphoreTake(s_sent, pdMS_TO_TICKS(500)) != pdTRUE) {
@@ -82,9 +82,9 @@ static void panel_update(void)
             s_shown_valid = false;
             return;
         }
-        render_rgb565(i * STRIP_ROWS, STRIP_ROWS, s_theme, s_strip);
-        int y = i * STRIP_ROWS * LCD_SCALE;
-        if (esp_lcd_panel_draw_bitmap(s_panel, 0, y, LCD_W, y + STRIP_ROWS * LCD_SCALE, s_strip) != ESP_OK) {
+        render_rgb565(x, y, w, STRIP_ROWS, s_theme, s_strip);
+        if (esp_lcd_panel_draw_bitmap(s_panel, x * LCD_SCALE, y * LCD_SCALE, (x + w) * LCD_SCALE,
+                                      (y + STRIP_ROWS) * LCD_SCALE, s_strip) != ESP_OK) {
             ESP_LOGE(TAG, "LCD transfer failed");
             xSemaphoreGive(s_sent);
             s_shown_valid = false;

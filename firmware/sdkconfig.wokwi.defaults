@@ -7,3 +7,5 @@ CONFIG_PHONE_WIFI_PASSWORD=""
 # Wokwi's ILI9341 is an ordinary one, set up as in Adafruit's library, not Waveshare's module.
 # CONFIG_PHONE_LCD_INIT_WAVESHARE is not set
 CONFIG_PHONE_LCD_MIRROR_X=y
+# No jumper wires here: twice the clock, so that drawing takes less simulated time.
+CONFIG_PHONE_LCD_MHZ=40

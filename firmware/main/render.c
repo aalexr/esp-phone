@@ -27,7 +27,8 @@ static void fill(int x0, int y0, int w, int h, bool on)
     }
 }
 
-// Draws up to n characters with the 5x7 font at scale 1 or 2.
+// Draws up to n characters with the 5x7 font at scale 1 or 2. Only the letters' own pixels: the
+// background is empty already, or filled where "invert" is set.
 static void text_n(int x, int y, const char *s, int n, int scale, bool invert)
 {
     for (; *s && n > 0; s++, n--) {
@@ -36,11 +37,11 @@ static void text_n(int x, int y, const char *s, int n, int scale, bool invert)
             c = '?';
         }
         const uint8_t *g = font5x7[c - 0x20];
-        for (int col = 0; col < 6; col++) {
-            uint8_t bits = col < 5 ? g[col] : 0;
+        for (int col = 0; col < 5; col++) {
             for (int row = 0; row < 8; row++) {
-                bool on = ((bits >> row) & 1) != invert;
-                fill(x + col * scale, y + row * scale, scale, scale, on);
+                if ((g[col] >> row) & 1) {
+                    fill(x + col * scale, y + row * scale, scale, scale, !invert);
+                }
             }
         }
         x += 6 * scale;
@@ -187,12 +188,27 @@ static const struct {
     [THEME_GREEN] = {RGB(0x40, 0xFF, 0x40), RGB(0x00, 0x00, 0x00)},
 };
 
-void render_rgb565(int y, int h, theme_t theme, uint8_t *out)
+bool render_changed(const uint8_t *shown, int y, int *x, int *w)
+{
+    const uint8_t *now = &render_fb[y / 8 * FB_W], *old = &shown[y / 8 * FB_W];
+    int a = 0, b = FB_W;
+    while (a < b && now[a] == old[a]) {
+        a++;
+    }
+    while (b > a && now[b - 1] == old[b - 1]) {
+        b--;
+    }
+    *x = a;
+    *w = b - a;
+    return b > a;
+}
+
+void render_rgb565(int x0, int y, int w, int h, theme_t theme, uint8_t *out)
 {
     for (int ly = y * LCD_SCALE; ly < (y + h) * LCD_SCALE; ly++) {
         int fy = ly / LCD_SCALE;
         const uint8_t *page = &render_fb[(fy / 8) * FB_W];
-        for (int x = 0; x < FB_W; x++) {
+        for (int x = x0; x < x0 + w; x++) {
             uint16_t c = (page[x] >> (fy & 7)) & 1 ? COLOURS[theme].text : COLOURS[theme].back;
             for (int i = 0; i < LCD_SCALE; i++) {
                 *out++ = c >> 8;

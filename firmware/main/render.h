@@ -22,7 +22,10 @@ void render_screen(const screen_t *s);
 #if CONFIG_PHONE_DISPLAY_LCD
 #define LCD_W (FB_W * LCD_SCALE)
 #define LCD_H (FB_H * LCD_SCALE)
-// Framebuffer rows y .. y + h - 1 as the LCD wants them: LCD_W * h * LCD_SCALE pixels, RGB565,
+// Compares the 8 framebuffer rows from y on (a multiple of 8) with those in "shown", an older copy
+// of render_fb. Returns true if they differ, and the columns that do.
+bool render_changed(const uint8_t *shown, int y, int *x, int *w);
+// A part of the framebuffer as the LCD wants it: w * LCD_SCALE by h * LCD_SCALE pixels, RGB565,
 // high byte first.
-void render_rgb565(int y, int h, theme_t theme, uint8_t *out);
+void render_rgb565(int x0, int y, int w, int h, theme_t theme, uint8_t *out);
 #endif
