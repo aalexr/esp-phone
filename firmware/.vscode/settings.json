@@ -2,8 +2,28 @@
   // Builds go through phone.sh (one build dir per profile); keep CMake Tools from configuring its own.
   "cmake.configureOnOpen": false,
   "cmake.automaticReconfigure": false,
+  "cmake.configureOnEdit": false,
+  "cmake.exclude": ["${workspaceFolder}"],
+  "cmake.buildDirectory": "${workspaceFolder}/build-cmake-tools",
   "C_Cpp.default.configurationProvider": "",
-  "files.associations": { "sdkconfig*": "properties", "*.projbuild": "kconfig" },
+  "files.associations": {
+    "sdkconfig*": "properties",
+    "*.projbuild": "kconfig"
+  },
   "files.exclude": { "build-*/": true, "managed_components/": true },
-  "search.exclude": { "build-*/": true }
+  "search.exclude": {
+    "build-*/": true
+  },
+  "idf.currentSetup": "/home/alexr/.espressif/v6.1.1/esp-idf",
+  "idf.flashType": "UART",
+  "idf.customExtraVars": {
+    "IDF_TARGET": "esp32s3"
+  },
+  "clangd.path": "/home/alexr/.espressif/tools/esp-clangd/esp-21.1.3_20260408/esp-clangd/bin/clangd",
+  "clangd.arguments": [
+    "--background-index",
+    "--query-driver=**",
+    "--compile-commands-dir=/home/alexr/esp-phone/firmware/build"
+  ],
+  "idf.openOcdConfigs": ["board/esp32s3-builtin.cfg"]
 }
