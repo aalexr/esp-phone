@@ -11,3 +11,5 @@ CONFIG_PHONE_LCD_MIRROR_X=y
 CONFIG_PHONE_LCD_MHZ=40
 # Wokwi does not simulate the USB host.
 # CONFIG_PHONE_USB_AUDIO is not set
+# Like QEMU, keep the simulator on dual (DIO) flash; the board uses quad (QIO).
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y

@@ -11,3 +11,17 @@ CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
 CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
 # USB headsets describe themselves in more than the default 256 bytes (Jabra Evolve2 40: 273).
 CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=1024
+# The Jabra Evolve2 40's speaker lists 5 rates (16 kHz is the 2nd); keep them all.
+CONFIG_UAC_FREQ_NUM_MAX=8
+# USB FIFO split: the default (balanced) allows only 128-byte periodic OUT packets, but the
+# Jabra's 16-bit stereo speaker needs 196. Periodic OUT leaves IN 128 bytes (mic: 98) and
+# control 64.
+CONFIG_USB_HOST_HW_BUFFER_BIAS_PERIODIC_OUT=y
+# Speed: AMR-WB encoding took 18.8 ms of each 20 ms frame at 160 MHz with small caches, and
+# calls broke up. Full CPU clock, quad flash, 80 MHz PSRAM and the larger caches.
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_SPIRAM_SPEED_80M=y
+CONFIG_ESP32S3_INSTRUCTION_CACHE_32KB=y
+CONFIG_ESP32S3_DATA_CACHE_64KB=y
+CONFIG_ESP32S3_DATA_CACHE_LINE_64B=y

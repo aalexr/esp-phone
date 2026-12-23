@@ -1,6 +1,7 @@
 // Sound device backends:
 //  - PC bridge (QEMU): raw 16 kHz s16le mono over TCP to tools/audio_bridge.py on the host,
 //    microphone samples in, speaker samples out.
+//  - USB headset (board): components/usb_audio; its microphone times the call.
 //  - none: silence, paced by the clock, so calls still send and receive RTP.
 #include <string.h>
 #include "freertos/FreeRTOS.h"
@@ -103,6 +104,42 @@ void audio_io_write(const int16_t *pcm)
     if (s_fd >= 0) {
         send(s_fd, pcm, AUDIO_FRAME * 2, MSG_DONTWAIT);
     }
+}
+
+#elif CONFIG_PHONE_USB_AUDIO
+#include "usb_audio.h"
+
+static const char *TAG = "audio";
+static bool s_usb_mic;
+
+void audio_io_open(void)
+{
+    s_next_tick = 0;
+    s_usb_mic = usb_audio_call_start();
+    if (!s_usb_mic) {
+        ESP_LOGW(TAG, "no USB microphone: sending silence");
+    }
+}
+
+void audio_io_close(void)
+{
+    usb_audio_call_stop();
+}
+
+bool audio_io_read(int16_t *pcm)
+{
+    if (s_usb_mic && usb_audio_read(pcm, AUDIO_FRAME)) {
+        s_next_tick = 0;  // the microphone times the call; the clock takes over if it stops
+        return true;
+    }
+    memset(pcm, 0, AUDIO_FRAME * 2);
+    pace();
+    return false;
+}
+
+void audio_io_write(const int16_t *pcm)
+{
+    usb_audio_write(pcm, AUDIO_FRAME);
 }
 
 #else  // no sound device yet

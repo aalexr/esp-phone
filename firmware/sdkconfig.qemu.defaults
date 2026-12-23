@@ -16,3 +16,5 @@ CONFIG_ETH_OPENETH_DMA_TX_BUFFER_NUM=8
 CONFIG_LWIP_UDP_RECVMBOX_SIZE=32
 # QEMU has no USB host controller.
 # CONFIG_PHONE_USB_AUDIO is not set
+# QEMU cannot emulate quad (QIO) flash: the app asserts at start-up.
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y

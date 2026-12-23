@@ -1,3 +1,5 @@
 dependencies:
   # USB Host Library (moved out of ESP-IDF into the registry with IDF 6).
   espressif/usb: "*"
+  # Espressif's USB Audio Class 1.0 host driver: isochronous streaming, sample rate, volume.
+  espressif/usb_host_uac: "*"
