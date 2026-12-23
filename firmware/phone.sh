@@ -6,6 +6,7 @@
 #   ./phone.sh bridge [--tone HZ] PC audio for calls in QEMU (run it in a second terminal)
 #   ./phone.sh test               QEMU against a scripted fake SIP server (test/sip_qemu_test.py)
 #   ./phone.sh flash [port]       build + flash the real board + serial monitor
+#   ./phone.sh monitor [PORT]     the board's console, without flashing
 #   ./phone.sh menuconfig [profile]
 # Settings come from sdkconfig.defaults, the profile's defaults, then sdkconfig.local
 # (your Wi-Fi and SIP account). A build dir's sdkconfig is regenerated when any of them change.
@@ -94,6 +95,7 @@ open("build-qemutest/qemu_efuse.bin", "wb").write(qemu_ext.QEMU_TARGETS["esp32s3
 PY
         python3 test/sip_qemu_test.py build-qemutest "$(command -v qemu-system-xtensa)" ;;
     flash) idf board build; unlock; idf board flash monitor ${1:+-p "$1"} ;;
+    monitor) unlock; idf board monitor ${1:+-p "$1"} ;;
     menuconfig) idf "${1:-board}" menuconfig ;;
     *) sed -n '2,12p' "$0"; exit 2 ;;
 esac
