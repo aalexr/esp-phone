@@ -33,7 +33,7 @@ static bool s_configured, s_sip_started;
 
 // ---------------------------------------------------------------- settings menu
 
-typedef enum { IT_TEXT, IT_SECRET, IT_PORT, IT_TRANSPORT, IT_RESET } item_kind_t;
+typedef enum { IT_TEXT, IT_SECRET, IT_PORT, IT_TRANSPORT, IT_THEME, IT_RESET } item_kind_t;
 
 typedef struct {
     const char *name;
@@ -46,7 +46,8 @@ typedef struct {
 
 #define FIELD(m) .off = offsetof(settings_t, m), .size = sizeof(((settings_t *)0)->m)
 
-// Names are short: in the list a row is the name, then the value in what is left of 21 columns.
+// Names are short: in the list a row is the name, then the value in what is left of 21 columns
+// (on the LCD the value has a row of its own).
 static const item_t ITEMS[] = {
     {.name = "Server", .kind = IT_TEXT, FIELD(sip.server), .empty = "(not set)", .mode = TE_NUM},
     {.name = "Port", .kind = IT_PORT},
@@ -58,6 +59,9 @@ static const item_t ITEMS[] = {
 #if CONFIG_PHONE_NET_WIFI
     {.name = "Wi-Fi", .kind = IT_TEXT, FIELD(wifi_ssid), .empty = "(not set)", .wifi = true},
     {.name = "Wi-Fi pass", .kind = IT_SECRET, FIELD(wifi_pass), .empty = "(open)", .wifi = true},
+#endif
+#if CONFIG_PHONE_DISPLAY_LCD
+    {.name = "Colours", .kind = IT_THEME},
 #endif
     {.name = "Factory reset", .kind = IT_RESET},
 };
@@ -95,7 +99,6 @@ static int64_t now_ms(void)
 // ---------------------------------------------------------------- rendering
 
 #define MSG_LINES 64
-#define MSG_ROWS 3  // text lines shown at once in an open message
 
 // Word-wraps text into SCREEN_COLS-wide lines; stores up to max line start offsets.
 static int wrap(const char *text, int *starts, int max)
@@ -154,7 +157,23 @@ static void set(char *dst, size_t n, const char *s)
     snprintf(dst, n, "%s", s ? s : "");
 }
 
-#define SET_ROWS 3
+// Copies s into dst (n + 1 bytes), cut to n characters. The LCD marks cut text with "..".
+static void fit(char *dst, int n, const char *s)
+{
+    if (SCREEN_TALL && (int)strlen(s) > n) {
+        snprintf(dst, n + 1, "%.*s..", n - 2, s);
+    } else {
+        snprintf(dst, n + 1, "%s", s);
+    }
+}
+
+// Settings list: on the LCD an item is two rows, its name and below it the value, so that an
+// IP address or a server name is shown whole.
+#define ITEM_ROWS (SCREEN_TALL ? 2 : 1)
+#define SET_ITEMS (SCREEN_ROWS / ITEM_ROWS)
+
+// Text editor: rows for the text. On the LCD the longest one fits (64 characters + cursor).
+#define EDIT_ROWS (SCREEN_TALL ? 4 : 1)
 
 // What the settings list shows for an item. Passwords are never shown.
 static void item_value(int idx, char *out, size_t n)
@@ -173,6 +192,9 @@ static void item_value(int idx, char *out, size_t n)
         break;
     case IT_TRANSPORT:
         snprintf(out, n, "%s", s_set.sip.tcp ? "TCP" : "UDP");
+        break;
+    case IT_THEME:
+        snprintf(out, n, "%s", display_theme_name(s_set.theme));
         break;
     case IT_RESET:
         snprintf(out, n, "%s", idx == u.set_sel && u.reset_ask ? "sure?" : "");
@@ -199,7 +221,11 @@ static void render(void)
     } else {
         svc = "Registering...";
     }
-    snprintf(s.status, sizeof s.status, "%-16.16s%5s", svc, inbox_unread() ? "[msg]" : "");
+    const char *mark = inbox_unread() ? "[msg]" : "";
+    int room = SCREEN_COLS - (SCREEN_TALL ? (int)strlen(mark) : 5);
+    char name[SCREEN_COLS + 1];
+    fit(name, room, svc);
+    snprintf(s.status, sizeof s.status, "%-*s%s", room, name, mark);
 
     switch (u.st) {
     case UI_IDLE:
@@ -252,9 +278,11 @@ static void render(void)
         }
         snprintf(s.title, sizeof s.title, "Inbox %d/%d%s", u.msg_sel + 1, inbox_count(), m->unread ? "  new" : "");
         set(s.big, sizeof s.big, m->from);
-        int starts[2];
-        if (wrap(m->text, starts, 1) > 0) {
-            line_at(m->text, starts[0], s.lines[0]);
+        // The beginning of the text: one line, on the LCD as many as there are.
+        int starts[SCREEN_LINES];
+        int n = wrap(m->text, starts, SCREEN_TALL ? SCREEN_LINES : 1);
+        for (int i = 0; i < n; i++) {
+            line_at(m->text, starts[i], s.lines[i]);
         }
         set(s.left, sizeof s.left, "Open");
         set(s.right, sizeof s.right, "Back");
@@ -265,45 +293,54 @@ static void render(void)
         if (!m) {
             break;
         }
-        snprintf(s.title, sizeof s.title, "From %s", m->from);
+        char from[sizeof m->from + 5];
+        snprintf(from, sizeof from, "From %s", m->from);
+        // On the LCD a long number is shown without "From" rather than cut.
+        fit(s.title, SCREEN_COLS, SCREEN_TALL && strlen(from) > SCREEN_COLS ? m->from : from);
         int starts[MSG_LINES];
         int n = wrap(m->text, starts, MSG_LINES);
-        // Three text lines: the "big" slot drawn as a plain line, then lines[0] and lines[1].
-        char *rows[MSG_ROWS] = {s.big, s.lines[0], s.lines[1]};
-        s.big_plain = true;
-        for (int i = 0; i < MSG_ROWS && u.msg_scroll + i < n; i++) {
-            line_at(m->text, starts[u.msg_scroll + i], rows[i]);
+        s.list = true;
+        for (int i = 0; i < SCREEN_ROWS && u.msg_scroll + i < n; i++) {
+            line_at(m->text, starts[u.msg_scroll + i], s.rows[i]);
         }
         set(s.left, sizeof s.left, "Call");
         set(s.right, sizeof s.right, "Back");
         break;
     }
     case UI_SET: {
-        // A list, three items at a time, the selected one highlighted.
+        // A list, a few items at a time, the selected one highlighted.
         if (u.set_sel < u.set_top) {
             u.set_top = u.set_sel;
-        } else if (u.set_sel >= u.set_top + SET_ROWS) {
-            u.set_top = u.set_sel - SET_ROWS + 1;
+        } else if (u.set_sel >= u.set_top + SET_ITEMS) {
+            u.set_top = u.set_sel - SET_ITEMS + 1;
         }
         snprintf(s.title, sizeof s.title, "Settings %d/%d", u.set_sel + 1, N_ITEMS);
-        char *rows[SET_ROWS] = {s.big, s.lines[0], s.lines[1]};
-        s.big_plain = true;
-        for (int i = 0; i < SET_ROWS && u.set_top + i < N_ITEMS; i++) {
-            int idx = u.set_top + i;
-            char val[24];
-            item_value(idx, val, sizeof val);
-            int room = SCREEN_COLS - (int)strlen(ITEMS[idx].name) - 1;  // the value, right-aligned
-            snprintf(rows[i], SCREEN_COLS + 1, "%s %*.*s", ITEMS[idx].name, room, room, val);
+        s.list = true;
+        for (int i = 0; i < SET_ITEMS && u.set_top + i < N_ITEMS; i++) {
+            const char *item = ITEMS[u.set_top + i].name;
+            char *row = s.rows[i * ITEM_ROWS];
+            char val[TE_MAX + 1];
+            item_value(u.set_top + i, val, sizeof val);
+#if SCREEN_TALL
+            char shown[SCREEN_COLS + 1];
+            fit(shown, SCREEN_COLS, val);
+            snprintf(row, SCREEN_COLS + 1, "%s", item);
+            snprintf(s.rows[i * ITEM_ROWS + 1], SCREEN_COLS + 1, "%*s", SCREEN_COLS, shown);
+#else
+            int left = SCREEN_COLS - (int)strlen(item) - 1;  // the value, right-aligned
+            snprintf(row, SCREEN_COLS + 1, "%s %*.*s", item, left, left, val);
+#endif
         }
-        s.sel_row = u.set_sel - u.set_top + 1;
+        s.sel_row = (u.set_sel - u.set_top) * ITEM_ROWS;
+        s.sel_n = ITEM_ROWS;
         item_kind_t kind = ITEMS[u.set_sel].kind;
-        set(s.left, sizeof s.left, kind == IT_TRANSPORT ? "Change" : kind == IT_RESET ? "Reset" : "Edit");
+        set(s.left, sizeof s.left, kind == IT_TRANSPORT || kind == IT_THEME ? "Change" : kind == IT_RESET ? "Reset" : "Edit");
         set(s.right, sizeof s.right, "Back");
         break;
     }
     case UI_EDIT: {
         const item_t *it = &ITEMS[u.set_sel];
-        snprintf(s.title, sizeof s.title, "%-17.17s %3s", it->name, te_mode_name(&u.te));
+        snprintf(s.title, sizeof s.title, "%-*s %3s", SCREEN_COLS - 4, it->name, te_mode_name(&u.te));
         // The text with the cursor in it ("_" at the end, "|" inside). A password shows only
         // the character just typed. When the text is too long, the part around the cursor.
         char shown[TE_MAX + 2];
@@ -319,11 +356,14 @@ static void render(void)
                 }
             }
         }
-        size_t from = cur + 1 > SCREEN_COLS ? cur + 1 - SCREEN_COLS : 0;
-        snprintf(s.big, sizeof s.big, "%.21s", shown + from);
-        s.big_plain = true;
+        const size_t cap = EDIT_ROWS * SCREEN_COLS;
+        size_t from = cur + 1 > cap ? cur + 1 - cap : 0;
+        s.list = true;
+        for (size_t i = 0; i < EDIT_ROWS && from + i * SCREEN_COLS <= len; i++) {
+            snprintf(s.rows[i], SCREEN_COLS + 1, "%s", shown + from + i * SCREEN_COLS);
+        }
         if (!u.te.digits_only) {
-            set(s.lines[1], sizeof s.lines[1], "*:abc/123  #:symbols");
+            set(s.rows[SCREEN_ROWS - 1], SCREEN_COLS + 1, "*:abc/123  #:symbols");
         }
         set(s.left, sizeof s.left, "OK");
         set(s.right, sizeof s.right, "Del");
@@ -405,6 +445,11 @@ static void settings_key(char k)
             s_set.sip.tcp = !s_set.sip.tcp;
             changed(it);
             break;
+        case IT_THEME:  // at once; nothing to register or join again
+            s_set.theme = (s_set.theme + 1) % THEME_COUNT;
+            settings_save(&s_set);
+            display_set_theme(s_set.theme);
+            break;
         case IT_RESET:
             if (!ask) {
                 u.reset_ask = true;
@@ -412,6 +457,7 @@ static void settings_key(char k)
             }
             settings_reset();
             settings_defaults(&s_set);
+            display_set_theme(s_set.theme);
             u.sip_dirty = u.wifi_dirty = true;
             u.set_sel = 0;
             break;
@@ -576,7 +622,7 @@ static void on_key(char k)
         int n = m ? wrap(m->text, starts, MSG_LINES) : 0;
         if (k == KEY_UP && u.msg_scroll > 0) {
             u.msg_scroll--;
-        } else if (k == KEY_DOWN && u.msg_scroll + MSG_ROWS < n) {
+        } else if (k == KEY_DOWN && u.msg_scroll + SCREEN_ROWS < n) {
             u.msg_scroll++;
         } else if (k == KEY_CALL && m) {
             dial(m->from);

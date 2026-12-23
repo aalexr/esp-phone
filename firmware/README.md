@@ -14,10 +14,12 @@ local SIP access. There is no audio yet: calls are set up and torn down, and RTP
 | `main/textedit.c` | Multi-tap text entry on the 12-key pad |
 | `main/inbox.c` | Text message inbox (50 messages, own flash partition, long SMS joined from their parts) |
 | `main/ui.c` | Phone UI state machine (idle, dial, calling, incoming, in call, message) |
-| `main/display.c`, `font5x7.c` | 128x64 SSD1306/SSD1315 over I2C; every screen is also printed on the serial console |
+| `main/display.c` | Display drivers: 2.4" 240x320 ILI9341 LCD over SPI, or 128x64 SSD1306/SSD1315 OLED over I2C; every screen is also printed on the serial console |
+| `main/render.c`, `font5x7.c` | Draws the screens for either display (plain C, also runs on a PC) |
 | `main/keypad.c` | 19 buttons on GPIOs (pin map in the file), plus keys from the serial console |
 | `main/net.c` | Wi-Fi station, or the emulated Ethernet in QEMU |
 | `test/sip_qemu_test.py` | Runs the firmware in QEMU against a scripted fake SIP server |
+| `test/render_screens.py` | Writes typical screens as images, without hardware |
 
 ## Setup
 
@@ -34,16 +36,16 @@ and fill in Wi-Fi and the gateway's SIP account. That file is git-ignored.
 ./phone.sh build wokwi      # then start the simulator from VS Code (wokwi.toml)
 ```
 
-Settings: Down on the idle screen opens the list, three items at a time with the selected one
-highlighted and each value next to its name (SIP server, port, transport, user name, auth
-name, password, domain, on the board also Wi-Fi name and password, and Factory reset). Up/Down
-choose, Call edits, End goes back; leaving the menu saves the changes in flash and applies them
-at once (registers again, joins the new Wi-Fi). They win over `sdkconfig.local`; Factory reset
-returns to the built-in values. Typing is multi-tap as on old mobiles: 2 = a, 22 = b, 222 = c,
-2222 = 2; wait a second for the same letter twice. `*` switches abc / ABC / 123, `#` types
-symbols (first `.`), 1 = `. @ - _ 1`, 0 = space 0 +, End deletes, Call is OK. Passwords are
-never shown, apart from the character just typed. In QEMU the settings last until QEMU stops
-(its flash image is rebuilt on every start).
+Settings: Down on the idle screen opens the list, with the selected item highlighted: five at a
+time on the LCD, three on the OLED (SIP server, port, transport, user name, auth name,
+password, domain, on the board also Wi-Fi name and password, with the LCD its colours, and
+Factory reset). Up/Down choose, Call edits, End goes back; leaving the menu saves the changes
+in flash and applies them at once (registers again, joins the new Wi-Fi). They win over
+`sdkconfig.local`; Factory reset returns to the built-in values. Typing is multi-tap as on old
+mobiles: 2 = a, 22 = b, 222 = c, 2222 = 2; wait a second for the same letter twice. `*`
+switches abc / ABC / 123, `#` types symbols (first `.`), 1 = `. @ - _ 1`, 0 = space 0 +, End
+deletes, Call is OK. Passwords are never shown, apart from the character just typed. In QEMU
+the settings last until QEMU stops (its flash image is rebuilt on every start).
 
 Texts: Up on the idle screen opens the inbox (newest first). Up/Down choose, Call
 opens, # deletes, End goes back; in an open message Up/Down scroll and Call rings the sender.
@@ -56,6 +58,32 @@ without waiting. OK never answers or ends a call: that stays with Call and End.
 
 On the serial console, keys work too: digits `*` `#`, Enter or `c` = Call, `x` = End, the
 arrow keys or `u`/`d`/`l`/`r` = Up/Down/Left/Right, `o` or Space = OK.
+
+## Display
+
+Chosen in menuconfig under *ESP Phone → Display*:
+
+- **ILI9341 LCD** (default): the Waveshare 2.4" module, upright, with an old mobile phone's look:
+  two colours and big pixels (120x160, each a block of 2x2). The colours are dark on grey-green;
+  black on white, amber on black and green on black can be chosen in menuconfig or on the phone
+  (Settings, Colours). Text that does not fit ends in `..`.
+- **SSD1306 OLED**: 0.96", 128x64.
+- **None**: the serial console only (the QEMU profile).
+
+The pins, the mirroring and the SPI clock are options there too; the wiring is in
+[wiring.md](../wiring.md). If the LCD's picture is
+
+- upside down: turn on both *Mirror* options,
+- mirror-inverted: turn on *Mirror the LCD left to right*,
+- a negative: turn on *Invert the LCD's colours*,
+- full of wrong pixels: lower the SPI clock.
+
+The LCD is set up with the register values of Waveshare's own driver. Another ILI9341 module may
+need *Set the LCD up with Waveshare's register values* off and *Mirror the LCD left to right* on;
+the Wokwi profile does that for the simulator's display.
+
+`python3 test/render_screens.py` shows the screens on the PC: it compiles the real UI code with
+gcc and writes images to `build-screens/`.
 
 ## Codecs
 

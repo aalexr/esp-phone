@@ -11,13 +11,11 @@
       "attrs": {}
     },
     {
-      "type": "board-ssd1306",
-      "id": "oled",
-      "top": -20,
-      "left": 260,
-      "attrs": {
-        "i2cAddress": "0x3c"
-      }
+      "type": "wokwi-ili9341",
+      "id": "lcd",
+      "top": 90,
+      "left": 460,
+      "attrs": {}
     },
     {
       "type": "wokwi-pushbutton",
@@ -262,27 +260,51 @@
       []
     ],
     [
-      "oled:GND",
+      "lcd:GND",
       "esp:GND.1",
       "black",
       []
     ],
     [
-      "oled:VCC",
+      "lcd:VCC",
       "esp:3V3.1",
       "red",
       []
     ],
     [
-      "oled:SDA",
+      "lcd:MOSI",
       "esp:8",
       "green",
       []
     ],
     [
-      "oled:SCL",
+      "lcd:SCK",
       "esp:9",
       "yellow",
+      []
+    ],
+    [
+      "lcd:CS",
+      "esp:47",
+      "orange",
+      []
+    ],
+    [
+      "lcd:D/C",
+      "esp:42",
+      "blue",
+      []
+    ],
+    [
+      "lcd:RST",
+      "esp:RST",
+      "white",
+      []
+    ],
+    [
+      "lcd:LED",
+      "esp:3V3.1",
+      "red",
       []
     ],
     [

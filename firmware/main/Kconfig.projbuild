@@ -81,9 +81,79 @@ menu "ESP Phone"
         depends on PHONE_AUDIO_BRIDGE
         default 7000
 
-    config PHONE_DISPLAY_OLED
-        bool "SSD1306 128x64 OLED on I2C"
-        default y
+    choice PHONE_DISPLAY
+        prompt "Display"
+        default PHONE_DISPLAY_LCD
+        config PHONE_DISPLAY_LCD
+            bool "ILI9341 240x320 LCD on SPI (Waveshare 2.4 inch)"
+        config PHONE_DISPLAY_OLED
+            bool "SSD1306 128x64 OLED on I2C"
+        config PHONE_DISPLAY_NONE
+            bool "None (screen on the serial console only)"
+    endchoice
+
+    if PHONE_DISPLAY_LCD
+        choice PHONE_LCD_THEME
+            prompt "Colours"
+            default PHONE_LCD_THEME_GREY_GREEN
+            help
+                What the phone starts with; it can be changed in its settings menu.
+            config PHONE_LCD_THEME_GREY_GREEN
+                bool "Dark on grey-green (old mobile phone)"
+            config PHONE_LCD_THEME_WHITE
+                bool "Black on white"
+            config PHONE_LCD_THEME_AMBER
+                bool "Amber on black"
+            config PHONE_LCD_THEME_GREEN
+                bool "Green on black"
+        endchoice
+        config PHONE_LCD_DIN
+            int "LCD DIN (MOSI) GPIO"
+            default 8
+        config PHONE_LCD_CLK
+            int "LCD CLK GPIO"
+            default 9
+        config PHONE_LCD_DC
+            int "LCD DC GPIO"
+            default 42
+        config PHONE_LCD_CS
+            int "LCD CS GPIO"
+            default 47
+        config PHONE_LCD_RST
+            int "LCD RST GPIO (-1 = wired to the board's RST pin)"
+            default -1
+        config PHONE_LCD_BL
+            int "LCD backlight GPIO (-1 = wired to 3V3, always on)"
+            default -1
+        config PHONE_LCD_MHZ
+            int "LCD SPI clock (MHz)"
+            default 20
+            range 1 40
+            help
+                A full screen takes about 60 ms at 20 MHz. Lower it if long jumper wires cause
+                wrong pixels.
+        config PHONE_LCD_MIRROR_X
+            bool "Mirror the LCD left to right"
+            default n
+            help
+                For a picture that is upside down, turn on both mirror options: that rotates it
+                by 180 degrees.
+        config PHONE_LCD_MIRROR_Y
+            bool "Mirror the LCD top to bottom"
+            default n
+        config PHONE_LCD_INVERT
+            bool "Invert the LCD's colours"
+            default n
+            help
+                For panels that show a negative. The Waveshare module does not need it.
+        config PHONE_LCD_INIT_WAVESHARE
+            bool "Set the LCD up with Waveshare's register values"
+            default y
+            help
+                Voltages, gamma and scan direction as in Waveshare's own driver for its 2.4 inch
+                module. Turn off for other ILI9341 modules (and Wokwi): they get the values of
+                Espressif's driver, and usually need "Mirror the LCD left to right".
+    endif
 
     if PHONE_DISPLAY_OLED
         config PHONE_OLED_SDA

@@ -2,6 +2,7 @@
 #include <string.h>
 #include "esp_log.h"
 #include "nvs.h"
+#include "display.h"
 #include "sdkconfig.h"
 #include "settings.h"
 
@@ -28,6 +29,7 @@ void settings_defaults(settings_t *s)
     snprintf(s->sip.password, sizeof s->sip.password, "%s", CONFIG_PHONE_SIP_PASSWORD);
     snprintf(s->wifi_ssid, sizeof s->wifi_ssid, "%s", CONFIG_PHONE_WIFI_SSID);
     snprintf(s->wifi_pass, sizeof s->wifi_pass, "%s", CONFIG_PHONE_WIFI_PASSWORD);
+    s->theme = THEME_DEFAULT;
 }
 
 // The stored text fields: NVS key, where it lives, how big it is.
@@ -60,13 +62,17 @@ void settings_load(settings_t *s)
         n += nvs_get_str(h, f[i].key, f[i].val, &len) == ESP_OK;
     }
     uint16_t port;
-    uint8_t tcp;
+    uint8_t tcp, theme;
     if (nvs_get_u16(h, "port", &port) == ESP_OK && port) {
         s->sip.port = port;
         n++;
     }
     if (nvs_get_u8(h, "tcp", &tcp) == ESP_OK) {
         s->sip.tcp = tcp;
+        n++;
+    }
+    if (nvs_get_u8(h, "theme", &theme) == ESP_OK && theme < THEME_COUNT) {
+        s->theme = theme;
         n++;
     }
     nvs_close(h);
@@ -91,6 +97,9 @@ void settings_save(const settings_t *s)
     }
     if (err == ESP_OK) {
         err = nvs_set_u8(h, "tcp", s->sip.tcp);
+    }
+    if (err == ESP_OK) {
+        err = nvs_set_u8(h, "theme", s->theme);
     }
     if (err == ESP_OK) {
         err = nvs_commit(h);
