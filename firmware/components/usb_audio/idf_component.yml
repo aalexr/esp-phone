@@ -1,0 +1,3 @@
+dependencies:
+  # USB Host Library (moved out of ESP-IDF into the registry with IDF 6).
+  espressif/usb: "*"

@@ -10,6 +10,9 @@
 #include "net.h"
 #include "settings.h"
 #include "ui.h"
+#if CONFIG_PHONE_USB_AUDIO
+#include "usb_audio.h"
+#endif
 
 void app_main(void)
 {
@@ -29,4 +32,7 @@ void app_main(void)
     ui_start(&set);
     keypad_start(ui_post_key);
     net_start(ui_post_net, set.wifi_ssid, set.wifi_pass);
+#if CONFIG_PHONE_USB_AUDIO
+    usb_audio_start();
+#endif
 }

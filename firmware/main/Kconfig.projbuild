@@ -64,6 +64,15 @@ menu "ESP Phone"
             range 60 3600
     endmenu
 
+    config PHONE_USB_AUDIO
+        bool "USB headset / sound card on the USB port (USB host)"
+        default y
+        depends on SOC_USB_OTG_SUPPORTED
+        help
+            Uses the ESP32-S3's USB port as a USB host for a headset or sound card. For now
+            it reports what is plugged in on the console; call audio over it comes next.
+            The board does not power the port: use an OTG Y-cable with a power input.
+
     config PHONE_AUDIO_BRIDGE
         bool "Sound through the PC audio bridge (QEMU)"
         default n

@@ -6,3 +6,8 @@ CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
 CONFIG_SPIRAM=y
 CONFIG_SPIRAM_MODE_OCT=y
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=6144
+# The console is the UART port (CP210x). The USB port's PHY goes to the USB host for headsets,
+# so no second console on the USB-Serial-JTAG (it would lose the PHY anyway).
+CONFIG_ESP_CONSOLE_SECONDARY_NONE=y
+# USB headsets describe themselves in more than the default 256 bytes (Jabra Evolve2 40: 273).
+CONFIG_USB_HOST_CONTROL_TRANSFER_MAX_SIZE=1024

@@ -9,6 +9,7 @@ local SIP access. There is no audio yet: calls are set up and torn down, and RTP
 |---|---|
 | `components/sip/` | SIP user agent: TCP/UDP transport, REGISTER with digest auth, INVITE/ACK/CANCEL/BYE, re-INVITE, DTMF via INFO, MESSAGE (SMS), OPTIONS; SDP offer/answer |
 | `components/media/` | Call audio: RTP, AMR-WB / AMR (Espressif `esp_audio_codec`, RFC 4867 payloads) and G.711, jitter buffer, sound device (PC bridge in QEMU) |
+| `components/usb_audio` | USB host on the board's USB port: reports a plugged-in headset or sound card and whether it suits 16 kHz calls (streaming comes next) |
 | `tools/audio_bridge.py` | PC microphone and speakers for calls in QEMU |
 | `main/settings.c` | SIP account and Wi-Fi settings: built-in values (sdkconfig), overridden by what was set on the phone (flash) |
 | `main/textedit.c` | Multi-tap text entry on the 12-key pad |
