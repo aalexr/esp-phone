@@ -59,8 +59,8 @@ current firmware, if you want a screen on day one.
 
 | Item | Art. no. | Price | When |
 |---|---|---|---|
-| OTG Y-cable with power input, Micro-USB | [125399](https://www.berrybase.de/search?search=125399) | €2.30 | If the board's USB port doesn't power the sound card. Try it before the hub; not confirmed to work with this board. |
-| LogiLink powered USB hub, 4 ports | [UA0170](https://www.berrybase.de/search?search=UA0170) | €27.90 | Only if the DevKitC's native USB port doesn't power the sound card and the Y-cable doesn't help. Only 1 in stock. |
+| OTG Y-cable with power input, Micro-USB | [125399](https://www.berrybase.de/search?search=125399) | €2.30 | **Needed:** tested on 2026-12-23, the board's USB port gives no power to USB devices. |
+| LogiLink powered USB hub, 4 ports | [UA0170](https://www.berrybase.de/search?search=UA0170) | €27.90 | Only if the Y-cable doesn't help. Only 1 in stock. |
 | LogiLink USB sound card with 3.5 mm jacks | [4260113566183](https://www.berrybase.de/search?search=4260113566183) | €6.90 | Alternative or backup to the Waveshare card, for a normal wired headset. |
 
 ## Optional: built-in audio (needs soldering)

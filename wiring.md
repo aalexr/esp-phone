@@ -39,7 +39,7 @@ the names, not by the wire colours.
 | CLK | **9** |
 | CS | **47** |
 | DC | **42** |
-| RST | **RST** (the board's reset pin: the display restarts together with the board) |
+| RST | **RST** (the board's reset pin, third from the antenna end on the left row, right under the two 3V3 pins: the display restarts together with the board) |
 | BL | **3V3** (backlight, always on) |
 
 VCC and BL both need 3V3. The breadboard row of the board's 3V3 pin has room for both, or use the
@@ -48,6 +48,9 @@ board's second 3V3 pin.
 If the cable's ends are female, plug a male-to-male jumper into each one and the other end into
 the breadboard row of the board pin. Keep the wires short: the display runs at 20 MHz. If it
 shows wrong pixels, lower *ESP Phone → LCD SPI clock* in menuconfig.
+
+**A plain white screen** means the backlight has power but no picture arrives. Check RST first:
+on another pin, or loose, it keeps the display in reset. Then DIN/CLK and DC/CS for swaps.
 
 If the picture is upside down, turn on both *Mirror the LCD* options in menuconfig. If it is
 mirror-inverted, turn on only *left to right*.
@@ -120,20 +123,28 @@ Flash the board, open the console (`./phone.sh flash` then the monitor it starts
 button. The screen changes with every press. A button that does nothing is usually on the
 wrong pair of legs: turn it by 90°.
 
-## 3. Sound (USB sound card)
+## 3. Sound (USB headset or sound card)
 
-1. Plug the OTG adapter into the port labelled **USB**.
-2. Plug the sound card into the adapter.
-3. Plug the headphones and the microphone into the sound card.
-4. Power the board through the **UART** port as usual.
+**The board does not power USB devices:** tested, its USB port has no 5 V when the board acts as
+host. Feed the power in with an OTG Y-cable that has a power input ("OTG Y-Adapterkabel mit
+Stromeinspeisung": Micro-B plug, USB-A socket, Micro-B power socket):
 
-**The firmware does not drive the sound card yet:** calls on the board connect but are silent
-until the USB audio work (the next milestone) is done. Plugging it in now is harmless.
+1. Y-cable's **Micro-B plug** into the board's port labelled **USB** (not UART).
+2. The headset or sound card into the Y-cable's **USB-A socket** (a USB-C headset needs a small
+   C-to-A adapter).
+3. A 5 V USB charger, or a spare USB port of the computer, into the Y-cable's **Micro-B power
+   socket**.
+4. Power the board through the **UART** port as usual (flashing and console).
 
-Whether the board powers the sound card through that port has to be tested: the DevKitC may not
-put 5 V on its USB port when it acts as a host. If the sound card shows no sign of life once USB
-audio is in the firmware, put the powered USB hub from the "Buy only if needed" list between the
-adapter and the sound card.
+The board feeds each USB port into its 5 V supply through a diode, so the two supplies don't push
+current into each other. The powered USB hub from "Buy only if needed" works too, instead of the
+Y-cable.
+
+Good devices: USB Audio Class 1.0, full speed, 16 kHz. The **Jabra Evolve2 40** (0b0e:0e40)
+fits: 16 kHz mono microphone, 16 kHz stereo speaker, 16-bit, 100 mA, small packets.
+
+**The firmware does not drive USB audio yet:** calls on the board connect but are silent until
+the USB audio work (the next milestone) is done. Plugging it in now is harmless.
 
 ## Pins still free
 
