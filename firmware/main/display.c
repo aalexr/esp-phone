@@ -220,6 +220,7 @@ static esp_err_t panel_init(void)
 
 #endif
 
+#if CONFIG_PHONE_CONSOLE_SCREEN
 static void console_row(char border, const char *text)
 {
     printf("%c%-21.21s|\n", border, text);
@@ -251,6 +252,7 @@ static void print_console(const screen_t *s)
     printf("+---------------------+\n");
     fflush(stdout);
 }
+#endif
 
 void display_init(theme_t theme)
 {
@@ -275,7 +277,9 @@ void display_show(const screen_t *s)
         render_screen(s);
         panel_update();
 #endif
+#if CONFIG_PHONE_CONSOLE_SCREEN
         print_console(s);
+#endif
     }
     xSemaphoreGive(s_lock);
 }

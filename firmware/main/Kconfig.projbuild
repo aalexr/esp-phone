@@ -101,6 +101,13 @@ menu "ESP Phone"
             bool "None (screen on the serial console only)"
     endchoice
 
+    config PHONE_CONSOLE_SCREEN
+        bool "Print every screen on the serial console"
+        default y if PHONE_DISPLAY_NONE
+        help
+            Draws each new screen as a text box on the console. On by default only without a
+            display (QEMU, where the test reads it); with a display it floods the log.
+
     if PHONE_DISPLAY_LCD
         choice PHONE_LCD_THEME
             prompt "Colours"
