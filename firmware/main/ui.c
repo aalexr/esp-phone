@@ -235,7 +235,7 @@ static void render(void)
             snprintf(s.lines[1], sizeof s.lines[1], "%d new message%s", inbox_unread(), inbox_unread() > 1 ? "s" : "");
         }
         set(s.left, sizeof s.left, u.last_number[0] ? "Redial" : "");
-        set(s.right, sizeof s.right, inbox_count() ? "Up:Msgs" : "Dn:Set");
+        set(s.right, sizeof s.right, inbox_count() ? "Inbox" : "Settings");
         break;
     case UI_DIAL:
         set(s.title, sizeof s.title, "Dial");

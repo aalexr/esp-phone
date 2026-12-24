@@ -313,7 +313,7 @@ step("Down moves to the older message", serial_wait(r"Inbox 2/2  new"))
 keys("#")
 step("# deletes it", serial_wait(r"Inbox 1/1"))
 keys("x")
-step("back on the idle screen, nothing unread", serial_wait(r"\|Ready +\|[\s\S]*Up:Msgs") and "new message" not in "".join(serial_buf)[-400:])
+step("back on the idle screen, nothing unread", serial_wait(r"\|Ready +\|[^+]*\| +Inbox\|") and "new message" not in "".join(serial_buf)[-400:])
 
 # ---------------------------------------------------------------- 3. incoming call
 request("INVITE", "in1", "i1", 1, body=SDP_OFFER, ctype="application/sdp")
