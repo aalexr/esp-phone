@@ -273,25 +273,25 @@
     ],
     [
       "lcd:MOSI",
-      "esp:8",
+      "esp:7",
       "green",
       []
     ],
     [
       "lcd:SCK",
-      "esp:9",
+      "esp:6",
       "yellow",
       []
     ],
     [
       "lcd:CS",
-      "esp:47",
+      "esp:5",
       "orange",
       []
     ],
     [
       "lcd:D/C",
-      "esp:42",
+      "esp:4",
       "blue",
       []
     ],
@@ -309,230 +309,230 @@
     ],
     [
       "btn0:1.l",
-      "esp:14",
-      "green",
+      "esp:1",
+      "violet",
       []
     ],
     [
       "btn0:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:41",
+      "cyan",
       []
     ],
     [
       "btn1:1.l",
-      "esp:21",
-      "green",
+      "esp:42",
+      "violet",
       []
     ],
     [
       "btn1:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:41",
+      "cyan",
       []
     ],
     [
       "btn2:1.l",
-      "esp:1",
-      "green",
+      "esp:2",
+      "violet",
       []
     ],
     [
       "btn2:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:41",
+      "cyan",
       []
     ],
     [
       "btn3:1.l",
       "esp:2",
-      "green",
+      "violet",
       []
     ],
     [
       "btn3:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:39",
+      "cyan",
       []
     ],
     [
       "btn4:1.l",
-      "esp:4",
-      "green",
+      "esp:1",
+      "violet",
       []
     ],
     [
       "btn4:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:38",
+      "cyan",
       []
     ],
     [
       "btn5:1.l",
-      "esp:5",
-      "green",
+      "esp:2",
+      "violet",
       []
     ],
     [
       "btn5:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:38",
+      "cyan",
       []
     ],
     [
       "btn6:1.l",
-      "esp:6",
-      "green",
+      "esp:42",
+      "violet",
       []
     ],
     [
       "btn6:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:38",
+      "cyan",
       []
     ],
     [
       "btn7:1.l",
-      "esp:7",
-      "green",
+      "esp:1",
+      "violet",
       []
     ],
     [
       "btn7:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:48",
+      "cyan",
       []
     ],
     [
       "btn8:1.l",
-      "esp:15",
-      "green",
+      "esp:2",
+      "violet",
       []
     ],
     [
       "btn8:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:48",
+      "cyan",
       []
     ],
     [
       "btn9:1.l",
-      "esp:16",
-      "green",
+      "esp:42",
+      "violet",
       []
     ],
     [
       "btn9:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:48",
+      "cyan",
       []
     ],
     [
       "btn10:1.l",
-      "esp:17",
-      "green",
+      "esp:1",
+      "violet",
       []
     ],
     [
       "btn10:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:47",
+      "cyan",
       []
     ],
     [
       "btn11:1.l",
-      "esp:18",
-      "green",
+      "esp:2",
+      "violet",
       []
     ],
     [
       "btn11:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:47",
+      "cyan",
       []
     ],
     [
       "btn12:1.l",
-      "esp:10",
-      "green",
+      "esp:42",
+      "violet",
       []
     ],
     [
       "btn12:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:47",
+      "cyan",
       []
     ],
     [
       "btn13:1.l",
-      "esp:11",
-      "green",
+      "esp:1",
+      "violet",
       []
     ],
     [
       "btn13:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:21",
+      "cyan",
       []
     ],
     [
       "btn14:1.l",
-      "esp:12",
-      "green",
+      "esp:2",
+      "violet",
       []
     ],
     [
       "btn14:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:21",
+      "cyan",
       []
     ],
     [
       "btn15:1.l",
-      "esp:13",
-      "green",
+      "esp:42",
+      "violet",
       []
     ],
     [
       "btn15:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:21",
+      "cyan",
       []
     ],
     [
       "btn16:1.l",
-      "esp:41",
-      "green",
+      "esp:1",
+      "violet",
       []
     ],
     [
       "btn16:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:40",
+      "cyan",
       []
     ],
     [
       "btn17:1.l",
-      "esp:39",
-      "green",
+      "esp:42",
+      "violet",
       []
     ],
     [
       "btn17:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:40",
+      "cyan",
       []
     ],
     [
       "btn18:1.l",
-      "esp:40",
-      "green",
+      "esp:2",
+      "violet",
       []
     ],
     [
       "btn18:2.l",
-      "esp:GND.2",
-      "black",
+      "esp:40",
+      "cyan",
       []
     ]
   ],

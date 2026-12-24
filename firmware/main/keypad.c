@@ -10,37 +10,63 @@ static const char *TAG = "keypad";
 static key_cb_t s_cb;
 
 #if CONFIG_PHONE_KEYPAD_GPIO
-// One button per GPIO, wired between the pin and GND (internal pull-up, pressed = low).
-// DevKitC-1 N16R8: avoids strapping pins (0, 3, 45, 46), USB (19, 20), flash/PSRAM (26-37),
-// the console UART (43, 44), the RGB LED (48 on board rev 1.0, 38 on rev 1.1) and the
-// display's pins (8, 9, 42, 47). 39-42 are the JTAG pins, free while debugging goes over the
-// USB port.
-static const struct {
-    char key;
-    gpio_num_t pin;
-} s_map[] = {
-    {'1', GPIO_NUM_4},  {'2', GPIO_NUM_5},  {'3', GPIO_NUM_6},  {'4', GPIO_NUM_7},
-    {'5', GPIO_NUM_15}, {'6', GPIO_NUM_16}, {'7', GPIO_NUM_17}, {'8', GPIO_NUM_18},
-    {'9', GPIO_NUM_10}, {'*', GPIO_NUM_11}, {'0', GPIO_NUM_12}, {'#', GPIO_NUM_13},
-    {KEY_CALL, GPIO_NUM_14}, {KEY_END, GPIO_NUM_21}, {KEY_UP, GPIO_NUM_1}, {KEY_DOWN, GPIO_NUM_2},
-    {KEY_LEFT, GPIO_NUM_41}, {KEY_RIGHT, GPIO_NUM_39}, {KEY_OK, GPIO_NUM_40},
+#include "esp_rom_sys.h"
+
+// Pins (DevKitC-1 N16R8), all on the board's right header; the display has the left one (4-7).
+// Avoided: strapping pins (0, 3, 45, 46), USB (19, 20), flash/PSRAM (26-37) and the console
+// UART (43, 44). One of 38 and 48 also feeds the RGB LED (48 on rev 1.0, 38 on 1.1), so both
+// are rows: a row is only ever pulled low for some microseconds per scan, far too few pulses
+// for the LED to take as a colour. Do not make them columns.
+//
+// All 19 keys form one matrix laid out like the phone's face: each button joins one column to
+// one row. A scan pulls one column low at a time (the others float) and reads the rows, which
+// have pull-ups: a low row is a pressed button. Without diodes three keys held together can
+// show a fourth (ghosting); a phone never needs that.
+#define N_COLS 3
+#define N_ROWS 7
+#define N_KEYS (N_ROWS * N_COLS)
+static const gpio_num_t s_cols[N_COLS] = {GPIO_NUM_1, GPIO_NUM_2, GPIO_NUM_42};
+static const gpio_num_t s_rows[N_ROWS] = {GPIO_NUM_41, GPIO_NUM_40, GPIO_NUM_39, GPIO_NUM_38,
+                                          GPIO_NUM_48, GPIO_NUM_47, GPIO_NUM_21};
+static const char s_matrix[N_ROWS][N_COLS] = {
+    {KEY_CALL, KEY_UP, KEY_END},
+    {KEY_LEFT, KEY_OK, KEY_RIGHT},
+    {0, KEY_DOWN, 0},  // 0: no button there
+    {'1', '2', '3'},
+    {'4', '5', '6'},
+    {'7', '8', '9'},
+    {'*', '0', '#'},
 };
-#define N_KEYS (sizeof s_map / sizeof s_map[0])
+
+// Reads every key into pressed[], in matrix order.
+static void read_keys(bool *pressed)
+{
+    for (int c = 0; c < N_COLS; c++) {
+        gpio_set_direction(s_cols[c], GPIO_MODE_OUTPUT);  // level preset to 0
+        esp_rom_delay_us(10);                             // let the rows settle
+        for (int r = 0; r < N_ROWS; r++) {
+            pressed[r * N_COLS + c] = gpio_get_level(s_rows[r]) == 0;
+        }
+        gpio_set_direction(s_cols[c], GPIO_MODE_INPUT);   // float again
+    }
+}
 
 static void scan_task(void *arg)
 {
     uint8_t count[N_KEYS] = {0};
     bool down[N_KEYS] = {false};
+    bool now[N_KEYS];
     for (;;) {
+        read_keys(now);
         for (size_t i = 0; i < N_KEYS; i++) {
-            bool pressed = gpio_get_level(s_map[i].pin) == 0;
             // Debounce: the level must hold for 3 scans (30 ms) before it counts.
-            if (pressed != down[i]) {
+            if (now[i] != down[i]) {
                 if (++count[i] >= 3) {
-                    down[i] = pressed;
+                    down[i] = now[i];
                     count[i] = 0;
-                    if (pressed) {
-                        s_cb(s_map[i].key);
+                    char key = s_matrix[i / N_COLS][i % N_COLS];
+                    if (now[i] && key) {
+                        s_cb(key);
                     }
                 }
             } else {
@@ -53,18 +79,28 @@ static void scan_task(void *arg)
 
 static void gpio_keys_start(void)
 {
-    uint64_t mask = 0;
-    for (size_t i = 0; i < N_KEYS; i++) {
-        mask |= 1ULL << s_map[i].pin;
+    uint64_t rows = 0, cols = 0;
+    for (int r = 0; r < N_ROWS; r++) {
+        rows |= 1ULL << s_rows[r];
+    }
+    for (int c = 0; c < N_COLS; c++) {
+        cols |= 1ULL << s_cols[c];
     }
     gpio_config_t cfg = {
-        .pin_bit_mask = mask,
+        .pin_bit_mask = rows,
         .mode = GPIO_MODE_INPUT,
         .pull_up_en = GPIO_PULLUP_ENABLE,
         .pull_down_en = GPIO_PULLDOWN_DISABLE,
         .intr_type = GPIO_INTR_DISABLE,
     };
     ESP_ERROR_CHECK(gpio_config(&cfg));
+    // Columns: floating inputs, driven low one at a time by the scan.
+    cfg.pin_bit_mask = cols;
+    cfg.pull_up_en = GPIO_PULLUP_DISABLE;
+    ESP_ERROR_CHECK(gpio_config(&cfg));
+    for (int c = 0; c < N_COLS; c++) {
+        gpio_set_level(s_cols[c], 0);
+    }
     xTaskCreate(scan_task, "keys", 3072, NULL, 6, NULL);
 }
 #endif

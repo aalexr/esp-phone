@@ -125,16 +125,16 @@ menu "ESP Phone"
         endchoice
         config PHONE_LCD_DIN
             int "LCD DIN (MOSI) GPIO"
-            default 8
+            default 7
         config PHONE_LCD_CLK
             int "LCD CLK GPIO"
-            default 9
+            default 6
         config PHONE_LCD_DC
             int "LCD DC GPIO"
-            default 42
+            default 4
         config PHONE_LCD_CS
             int "LCD CS GPIO"
-            default 47
+            default 5
         config PHONE_LCD_RST
             int "LCD RST GPIO (-1 = wired to the board's RST pin)"
             default -1
@@ -174,10 +174,10 @@ menu "ESP Phone"
     if PHONE_DISPLAY_OLED
         config PHONE_OLED_SDA
             int "OLED SDA GPIO"
-            default 8
+            default 4
         config PHONE_OLED_SCL
             int "OLED SCL GPIO"
-            default 9
+            default 5
         config PHONE_OLED_ADDR
             hex "OLED I2C address"
             default 0x3C
@@ -191,7 +191,7 @@ menu "ESP Phone"
     endif
 
     config PHONE_KEYPAD_GPIO
-        bool "16 push buttons on GPIOs (pin map in keypad.c)"
+        bool "Push buttons: 19 keys as a matrix of 3 columns and 7 rows (map in keypad.c)"
         default y
 
 endmenu
